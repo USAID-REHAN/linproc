@@ -24,7 +24,8 @@ ms()   { date +%s%3N; }
 # A lost connection must never look like "the command failed on the target, as it should".
 fails() { printf '%s\n' "$(r "$1 >/dev/null 2>&1; echo rc=\$?")" | grep -Eq '^rc=[1-9]'; }
 shows() { printf '%s\n' "$1" | grep -Eq -- "$2"; }
-# SLM runs under a name of its own: the image may have been started by another slm.
+# SLM comes from the SDP (see scripts/build-qnx.sh) and runs under a name of its own, because
+# the image may have been started by another slm.
 stop_all() { r "slay -f slm_linproc; slay -f linproc" >/dev/null; sleep 0.5; }
 start()    { r "cd $DIR && (./linproc $* >linproc.out 2>&1 &) ; i=0; while [ ! -e /proc/meminfo ] && [ \$i -lt 50 ]; do sleep 0.1; i=\$((i+1)); done; cat linproc.out"; }
 
@@ -34,9 +35,10 @@ if grep -Eq '^GATE [BC].*FAIL' evidence/01_gate.txt 2>/dev/null; then P=; fi
 $SSH true || { echo "the target at $IP does not answer on ssh" | tee -a "$LOG"; exit 2; }
 echo "== target: $(r uname -a)" | tee -a "$LOG"
 [ -n "$P" ] || echo "== the overlay gate failed: testing without -p, process file tests are skipped" | tee -a "$LOG"
-r "mkdir -p $DIR" >/dev/null
+r "mkdir -p $DIR/slm" >/dev/null
 $SCP build/qnx/linproc build/qnx/lp_check build/qnx/memwatch build/qnx/cpuload \
      linux-samples/sysinfo.sh tests/target/linproc_slm.xml "root@$IP:$DIR/" || { echo "cannot copy files to target"; exit 2; }
+$SCP build/qnx/slm/* "root@$IP:$DIR/slm/" || echo "SLM could not be copied, E4 and E5 will fail"
 r "cd $DIR && chmod 755 linproc lp_check memwatch cpuload sysinfo.sh" >/dev/null   # Windows does not keep the execute bit
 
 # ---- A. baseline: QNX without LinProc -------------------------------------
@@ -124,7 +126,7 @@ t "E1 after LinProc is killed, QNX keeps running"       bash -c "$SSH 'pidin inf
 t "E2 after LinProc is killed, its files are gone"      fails "cat /proc/meminfo"
 t "E3 after LinProc is killed, QNX's /proc is intact"   bash -c "$SSH 'ls /proc/1' | grep -q ctl"
 [ -n "$P" ] || r "cd $DIR && sed 's/-p -U/-U/' linproc_slm.xml >x.xml && mv x.xml linproc_slm.xml" >/dev/null
-r "cd $DIR && cp \$(command -v slm) slm_linproc && chmod 755 slm_linproc && (./slm_linproc -n /dev/slm_linproc $DIR/linproc_slm.xml >slm.out 2>&1 &); i=0; while [ ! -e /proc/meminfo ] && [ \$i -lt 50 ]; do sleep 0.1; i=\$((i+1)); done" >/dev/null
+r "cd $DIR && cp slm/slm slm_linproc && chmod 755 slm_linproc && (LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:$DIR/slm ./slm_linproc -n /dev/slm_linproc $DIR/linproc_slm.xml >slm.out 2>&1 &); i=0; while [ ! -e /proc/meminfo ] && [ \$i -lt 50 ]; do sleep 0.1; i=\$((i+1)); done" >/dev/null
 t "E4 SLM starts LinProc" bash -c "$SSH 'pidin' | grep -q slm_linproc && $SSH 'cat /proc/meminfo' | grep -q MemTotal"
 pid_of() { r "slay -f -p linproc" | grep -Eo '[0-9]+' | head -1; }
 P0=$(pid_of); T0=$(ms); r "slay -f -9 linproc" >/dev/null

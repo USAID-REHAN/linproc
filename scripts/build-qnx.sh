@@ -15,4 +15,10 @@ cc linproc src/qnx/lp_main.c src/qnx/lp_collect_qnx.c $PORTABLE -lm -lsecpol
 cc lp_check tools/lp_check.c
 cc memwatch linux-samples/memwatch.c
 cc cpuload linux-samples/cpuload.c
+# mkqnximage leaves SLM out of the image unless it is asked for, so the restart test brings
+# the one from the SDP with it. It stays in build/, which git ignores: it is QNX's, not ours.
+mkdir -p "$OUT/slm"
+for f in usr/sbin/slm usr/lib/libexpat.so.2 usr/lib/libqh.so.1 lib/libqh.so.1 lib/libsecpol.so.1 usr/lib/libsecpol.so.1 lib/libgcc_s.so.1 usr/lib/libgcc_s.so.1; do
+    if [ -f "$QNX_TARGET/$ARCH/$f" ]; then cp "$QNX_TARGET/$ARCH/$f" "$OUT/slm/"; fi
+done
 echo "built for $ARCH: $OUT"
