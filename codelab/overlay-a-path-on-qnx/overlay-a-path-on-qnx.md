@@ -3,11 +3,11 @@ title: Put your own file inside /proc: path overlays on QNX 8.0
 summary: Write a small resource manager that adds a file to a directory owned by another server, then overlay the whole directory and pass on the names you do not want.
 categories: Getting Started
 tags: intermediate
-platforms: QEMU, VMware
+platforms: VMware
 published: 2026-12-15
 featured: false
 status: draft
-authors: [[AUTHOR]]
+authors: Muhammad Usaidullah Rehan
 feedback_link: https://github.com/qnx/codelabs/issues
 
 # Put your own file inside /proc: path overlays on QNX 8.0
@@ -38,7 +38,7 @@ Duration: 0:05:00
 Get the code. It is one file, `src/qnx/gate_spike.c`.
 
 ```sh
-git clone https://github.com/[[OWNER]]/linproc
+git clone https://github.com/USAID-REHAN/linproc
 cd linproc
 ```
 
@@ -141,7 +141,8 @@ A server often has to read the directory that it covers. This process has one th
 its own open request back to it, it would wait for itself forever.
 
 The documentation of `resmgr_attach()` has a flag, `_RESMGR_FLAG_SELF`, that allows this and warns of
-a deadlock. Without the flag it should not happen. The example tests it, with an alarm as a way out:
+a deadlock. Without the flag it does not happen: gate C below passes on QNX 8.0. The example
+tests it, with an alarm as a way out:
 
 ```c
 static void open_proc_from_inside(void)
@@ -168,7 +169,10 @@ tests/target/run_gate.sh <target-ip>
 ```
 
 ```
-[[TARGET: paste evidence/01_gate.txt]]
+target: QNX linproc 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+GATE A (a file inside /proc):                  PASS
+GATE B (overlay on /proc with pass through):   PASS
+GATE C (opens from inside the overlay server): PASS
 ```
 
 ## What can go wrong
@@ -186,7 +190,7 @@ Duration: 0:02:00
 You added a name to a directory that belongs to another server, and you covered the whole directory
 without breaking it.
 
-[LinProc](https://github.com/[[OWNER]]/linproc) uses both methods to give QNX the Linux files
+[LinProc](https://github.com/USAID-REHAN/linproc) uses both methods to give QNX the Linux files
 `/proc/meminfo`, `/proc/stat` and others. Read `src/qnx/lp_main.c` to see
 
 - one snapshot of the data per `open()`, with an extended OCB

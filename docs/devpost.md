@@ -1,6 +1,6 @@
 # Text for the Devpost form
 
-Every `[[TARGET]]` must be replaced with a value from `evidence/`, or its sentence deleted.
+Every number below comes from `evidence/`.
 
 **Name:** LinProc
 **Tagline:** Linux programs that read /proc run on QNX 8.0 without changing a line.
@@ -39,23 +39,27 @@ Cars, robots and medical devices often run a Linux prototype first and QNX in th
 monitoring and logging code was written against `/proc`. With LinProc that code runs on QNX on the
 first day, so the team can port the parts that matter.
 
-On QNX this is an ordinary process. It needs no kernel change, and killing it should leave the rest
-of the system running. [[TARGET: if tests E1 to E3 passed, say that we killed it and QNX went on]] FreeBSD solved the same problem with code inside its kernel.
+On QNX this is an ordinary process. It needs no kernel change, and when we kill it the rest of the
+system goes on (tests E1 to E3). FreeBSD solved the same problem with code inside its kernel.
 
 ## Proof
 
 - The same checker, from the same source, passes 18 of 18 checks on a real Linux kernel and
-  [[TARGET: n of 18]] on QNX with LinProc.
+  18 of 18 on QNX with LinProc.
 - `psutil`, `free` and `uptime` read LinProc's text on Linux, unmodified, and report the right values.
-- Acceptance tests on QNX: [[TARGET: n passed, n failed]].
-- After a kill, SLM brings the files back in about [[TARGET: n]] ms, test overhead included.
+- Acceptance tests on QNX: 42 passed, 0 failed.
+- After a kill, SLM brings the files back in about 500 ms, test overhead included.
 
 ## Challenges
 
 The first version was written from the documentation. Reading it again found six wrong or untested
 assumptions before the code ran once. The worst: QNX images hide processes from non root users by
 default, so LinProc would have gone blind the moment it gave up root. The full list is in
-`docs/qnx-fixes.md`. [[TARGET: what the first run on QNX showed]]
+`docs/qnx-fixes.md`. 
+
+Then the first run on QNX passed 38 of 40 tests, and the numbers still were not right. An idle system
+showed a load average that crept up to 1. LinProc was counting the kernel thread that was busy
+answering LinProc. No test had looked for that, so now one does.
 
 ## Limits
 
@@ -68,12 +72,12 @@ below `/proc`, so the overlay is off by default. `docs/limits.md` has all of the
 
 ## Built with
 
-C, qcc, QNX SDP 8.0, [[TARGET: VMware or QEMU]], bash, PowerShell, Python, Docker. AI coding
+C, qcc, QNX SDP 8.0, VMware, bash, PowerShell, Python, Docker. AI coding
 assistants were used.
 
 # Before you press submit
 
-- [ ] `git grep '\[\['` prints nothing except lines in this checklist and in the instructions above
+- [ ] the repository address in the README and in the tutorial is the real one
 - [ ] the repository is public and GitHub shows "Apache-2.0" in the About box
 - [ ] every link in the README opens
 - [ ] the video is public, under three minutes, and shows LinProc running on QNX

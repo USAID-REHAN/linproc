@@ -2,9 +2,8 @@
 
 **Linux style `/proc` files for QNX 8.0, so Linux programs that read them run unchanged.**
 
-> [[TARGET: remove this box once evidence/target_tests.log exists and passes]]
-> **Status:** the Linux side is built and tested. The QNX side is written from the QNX 8.0
-> documentation and has not been compiled with `qcc` or run on QNX yet.
+**Status:** built with `qcc` and running on QNX 8.0 (x86_64). All 42 acceptance tests pass on the
+target, and the recorded outputs are in [evidence/](evidence/).
 
 Linux programs learn about the system by reading files: `/proc/meminfo` for memory, `/proc/stat`
 for CPU load. QNX has no such files, so this code breaks when it is moved to QNX. LinProc is one
@@ -12,7 +11,11 @@ small QNX process that adds the files, in the exact Linux format, filled with li
 The programs do not change.
 
 ```
-[[TARGET: paste from evidence/08_samples.txt: memwatch failing, linproc started, memwatch working]]
+# ./memwatch
+memwatch: cannot read /proc/meminfo
+# ./linproc -p &
+# ./memwatch
+memory: 1023 MB total, 840 MB available, 17.9% used
 ```
 
 ## Facts
@@ -20,7 +23,7 @@ The programs do not change.
 | | |
 |---|---|
 | QNX version | QNX SDP 8.0 (QNX Everywhere licence) |
-| Target | x86_64 virtual machine built with `mkqnximage`. Windows hosts use VMware, Ubuntu hosts use QEMU |
+| Target | x86_64 virtual machine built with `mkqnximage`. Tested in VMware Workstation 17 on Windows. The QEMU steps for Ubuntu follow the QNX documentation and have not been run |
 | Toolchain | `qcc -Vgcc_ntox86_64` (gcc 12 backend) |
 | Category | Developer Tooling & Host Tools |
 
@@ -31,7 +34,7 @@ The programs do not change.
 Install QNX SDP 8.0 for Windows with QNX Software Center, and Git for Windows. Then:
 
 ```powershell
-git clone https://github.com/[[OWNER]]/linproc
+git clone https://github.com/USAID-REHAN/linproc
 cd linproc
 powershell -ExecutionPolicy Bypass -File scripts\qnx.ps1 all -Sdp D:\qnx800
 ```
@@ -116,7 +119,7 @@ consistent file, as on Linux.
 | Pathname space, longest match | `resmgr_attach()` per file in `main` | B5 to B7 |
 | Overlay: `_RESMGR_FLAG_DIR \| _RESMGR_FLAG_BEFORE`, `ENOENT` to pass on | `lp_dir_open` | C2 to C5, gates B and C |
 | Extended OCB, one snapshot per open | `lp_ocb_calloc`, `lp_ocb_free` | C1 |
-| Timer pulse in the dispatch loop | `lp_tick` | D6c, `evidence/04_loadavg.txt` |
+| Timer pulse in the dispatch loop | `lp_tick` | D6c, D6d, `evidence/04_loadavg.txt` |
 | System page, CPU time clocks, idle threads | `lp_collect_cpu`, `find_idle_threads` | C6 |
 | `devctl()` on `/proc/<pid>/ctl` | `lp_collect_proc`, `scan_threads` | C2, C9 |
 | Abilities: drop root, keep only process queries | `drop_root` | D1 to D8 |
@@ -127,10 +130,12 @@ consistent file, as on Linux.
 | What | Result | Output |
 |---|---|---|
 | `lp_check` on a real Linux kernel | 18 of 18 | [evidence/lp_check_linux.txt](evidence/lp_check_linux.txt) |
-| `lp_check`, same source, on QNX with LinProc | [[TARGET: n of 18]] | [[TARGET: evidence/lp_check_qnx.txt]] |
+| `lp_check`, same source, on QNX with LinProc | 18 of 18 | [evidence/lp_check_qnx.txt](evidence/lp_check_qnx.txt) |
 | Unmodified `psutil`, `free` and `uptime` read LinProc's text on Linux | pass | [evidence/02_host_tests.txt](evidence/02_host_tests.txt) |
-| Gate: may a process add files inside `/proc`? | [[TARGET]] | [[TARGET: evidence/01_gate.txt]] |
-| Acceptance tests on QNX | [[TARGET: n passed, n failed]] | [[TARGET: evidence/target_tests.log]] |
+| Gate: may a process add files inside `/proc`? | yes, all three gates pass | [evidence/01_gate.txt](evidence/01_gate.txt) |
+| Acceptance tests on QNX | 42 passed, 0 failed | [evidence/target_tests.log](evidence/target_tests.log) |
+| Load average after 60 s of two busy loops | 1.25 (theory: 1.26) | [evidence/04_loadavg.txt](evidence/04_loadavg.txt) |
+| The numbers beside those of QNX's own tools | agree | [evidence/03_sanity.txt](evidence/03_sanity.txt) |
 
 `lp_check` has no `#ifdef`: the program that approves the Linux kernel is the one that judges LinProc.
 
