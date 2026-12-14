@@ -280,12 +280,19 @@ int main(int argc, char **argv)
 
     /* All names are attached, so root is no longer needed. */
     if (ids && drop_root(ids) != 0) return EXIT_FAILURE;
-    if (verbose) { printf("linproc: ready (uid %d)\n", (int)getuid()); fflush(stdout); }
+    if (verbose) {
+        lp_mem_t mem;
+        lp_collect_mem(&mem);
+        printf("linproc: memory numbers come from %s\n", lp_collect_mem_source());
+        printf("linproc: ready (uid %d)\n", (int)getuid());
+        fflush(stdout);
+    }
 
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
+    if (!ctp) { perror("linproc: dispatch_context_alloc"); return EXIT_FAILURE; }
     for (;;) {
-        ctp = dispatch_block(ctp);
-        if (!ctp) { perror("linproc: dispatch_block"); return EXIT_FAILURE; }
-        dispatch_handler(ctp);
+        dispatch_context_t *next = dispatch_block(ctp);
+        if (next) dispatch_handler(ctp = next);
+        else if (errno != EINTR) { perror("linproc: dispatch_block"); return EXIT_FAILURE; }
     }
 }

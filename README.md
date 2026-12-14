@@ -47,7 +47,8 @@ source ~/qnx800/qnxsdp-env.sh
 make qnx
 mkdir -p ~/qnxvm && cd ~/qnxvm
 mkqnximage --type=qemu --arch=x86_64 --hostname=linproc --ssh-ident=$HOME/.ssh/id_ed25519.pub --run=-h
-IP=$(mkqnximage --getip); cd -
+until IP=$(mkqnximage --getip | grep -Eo '[0-9]+(\.[0-9]+){3}'); do sleep 3; done; cd -
+tests/target/wait_and_record.sh $IP
 tests/target/run_gate.sh $IP
 tests/target/run_target_tests.sh $IP
 tests/target/run_demo.sh $IP
@@ -115,11 +116,11 @@ consistent file, as on Linux.
 | Pathname space, longest match | `resmgr_attach()` per file in `main` | B5 to B7 |
 | Overlay: `_RESMGR_FLAG_DIR \| _RESMGR_FLAG_BEFORE`, `ENOENT` to pass on | `lp_dir_open` | C2 to C5, gates B and C |
 | Extended OCB, one snapshot per open | `lp_ocb_calloc`, `lp_ocb_free` | C1 |
-| Timer pulse in the dispatch loop | `lp_tick` | D6, `evidence/04_loadavg.txt` |
+| Timer pulse in the dispatch loop | `lp_tick` | D6c, `evidence/04_loadavg.txt` |
 | System page, CPU time clocks, idle threads | `lp_collect_cpu`, `find_idle_threads` | C6 |
 | `devctl()` on `/proc/<pid>/ctl` | `lp_collect_proc`, `scan_threads` | C2, C9 |
 | Abilities: drop root, keep only process queries | `drop_root` | D1 to D8 |
-| Fault isolation, restart by SLM | `tests/target/linproc_slm.xml` | E1 to E5 |
+| Fault isolation, restart by SLM | `tests/target/linproc_slm.xml` | E1 to E5, F1, F2 |
 
 ## Proof
 

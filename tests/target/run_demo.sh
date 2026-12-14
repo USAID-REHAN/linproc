@@ -6,10 +6,11 @@ set -u
 IP=${1:?usage: run_demo.sh <target-ip>}
 DIR=/data/linproc
 KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}
-r() { ssh $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 "root@$IP" "$@" 2>&1; }
+r() { ssh $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes "root@$IP" "$@" 2>&1; }
 start() { r "cd $DIR && (./linproc $* >linproc.out 2>&1 &); sleep 1; cat linproc.out"; }
-stop() { r "slay -f linproc" >/dev/null; sleep 0.5; }
+stop() { r "slay -f slm_linproc; slay -f linproc" >/dev/null; sleep 0.5; }
 mkdir -p evidence
+r true || { echo "the target at $IP does not answer on ssh"; exit 2; }
 
 stop
 {

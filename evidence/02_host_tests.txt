@@ -1,7 +1,3 @@
-host: Ubuntu 24.04.5 LTS container, Linux 6.6.87.2-microsoft-standard-WSL2
-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
-psutil 5.9.8
-free from procps-ng 4.0.4
 mkdir -p build/host
 gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_format tests/host/test_format.c src/lp_format.c
 gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_load tests/host/test_load.c src/lp_load.c -lm
@@ -87,6 +83,6 @@ sh tests/host/test_procps.sh
                total        used        free      shared  buff/cache   available
 Mem:         2097152      497152     1500000        4096      120000     1600000
 Swap:              0           0           0
- 11:38:25 up 0 min,  0 user,  load average: 0.10, 0.05, 0.01
+ 12:08:07 up 0 min,  0 user,  load average: 0.10, 0.05, 0.01
 procps conformance passed
 ALL HOST TESTS PASSED

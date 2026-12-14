@@ -4,7 +4,7 @@
 set -u
 IP=${1:?usage: run_gate.sh <target-ip>}
 KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}
-OPT="$KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5"
+OPT="$KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes"
 r() { ssh $OPT "root@$IP" "$@" 2>&1; }
 mkdir -p evidence
 LOG=evidence/01_gate.txt

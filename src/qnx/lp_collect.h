@@ -8,6 +8,8 @@
  * what it found in note. Returns ENOENT when it had to assume the thread ids. */
 int lp_collect_init(char *note, size_t n);
 int lp_collect_mem(lp_mem_t *m);
+/* Where the last lp_collect_mem() found its numbers, for the -v output. */
+const char *lp_collect_mem_source(void);
 int lp_collect_cpu(lp_cpu_t *c);
 int lp_collect_uptime(lp_uptime_t *u);
 int lp_collect_stat(lp_stat_t *s);

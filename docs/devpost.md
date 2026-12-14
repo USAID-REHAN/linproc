@@ -39,8 +39,8 @@ Cars, robots and medical devices often run a Linux prototype first and QNX in th
 monitoring and logging code was written against `/proc`. With LinProc that code runs on QNX on the
 first day, so the team can port the parts that matter.
 
-On QNX this is an ordinary process. It needs no kernel change, and when we kill it the rest of the
-system goes on (tests E1 to E3). FreeBSD solved the same problem with code inside its kernel.
+On QNX this is an ordinary process. It needs no kernel change, and killing it should leave the rest
+of the system running. [[TARGET: if tests E1 to E3 passed, say that we killed it and QNX went on]] FreeBSD solved the same problem with code inside its kernel.
 
 ## Proof
 

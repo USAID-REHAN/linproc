@@ -14,3 +14,14 @@ void lp_load_update(lp_load_t *l, unsigned runnable)
     l->l15 = fold(l->l15, 900.0, runnable);
     l->running = runnable;
 }
+
+#define NS_PER_TICK 10000000ull      /* Linux reports 100 ticks per second */
+
+void lp_cpu_split(lp_cpu_split_t *last, uint64_t up_ns, uint64_t idle_ns)
+{
+    uint64_t idle = idle_ns / NS_PER_TICK;
+    if (idle < last->idle) return;
+    uint64_t busy = up_ns > idle_ns ? (up_ns - idle_ns) / NS_PER_TICK : 0;
+    last->idle = idle;
+    if (busy > last->busy) last->busy = busy;
+}

@@ -67,8 +67,9 @@ function Get-TargetIp {
     $vmx = Get-ChildItem -Path (Join-Path $vm 'local') -Recurse -Filter '*.vmx' -ErrorAction SilentlyContinue | Select-Object -First 1
     $leases = 'C:\ProgramData\VMware\vmnetdhcp.leases'
     if ($vmx -and (Test-Path $leases)) {
-        $mac = (Select-String -Path $vmx.FullName -Pattern 'ethernet0\.(generatedAddress|address)\s*=\s*"([0-9a-fA-F:]{17})"' | Select-Object -First 1).Matches.Groups[2].Value
-        if ($mac) {
+        $line = Select-String -Path $vmx.FullName -Pattern 'ethernet0\.(generatedAddress|address)\s*=\s*"([0-9a-fA-F:]{17})"' | Select-Object -First 1
+        if ($line) {
+            $mac = $line.Matches[0].Groups[2].Value
             $blocks = [regex]::Matches((Get-Content -Raw $leases), '(?s)lease\s+(\S+)\s*\{(.*?)\}')
             $mine = $blocks | Where-Object { $_.Groups[2].Value -match [regex]::Escape($mac) } | Select-Object -Last 1
             if ($mine) { return $mine.Groups[1].Value }
@@ -76,9 +77,48 @@ function Get-TargetIp {
     }
     throw 'Cannot find the address of the target. Log in on its console (root / root), run ifconfig, and pass -Ip.'
 }
+# The scripts run in the project folder, so a relative key path avoids all quoting trouble.
 function Invoke-OnTarget([string]$Script) {
+    $address = Get-TargetIp
+    $env:LP_SSH_KEY = 'vm/ssh_key'
+    Invoke-Bash "$Script $address"
+}
+
+function Invoke-Check {
+    $ok = $true
+    foreach ($step in @(
+            @('Folder name', { if ($root -match '\s') { throw "move the project to a path without spaces: $root" }; $root }),
+            @('QNX SDP 8.0', { Find-Sdp }),
+            @('Git for Windows', { Find-Bash }),
+            @('qcc', { Import-SdpEnvironment; (Get-Command qcc).Source }),
+            @('mkqnximage', { (Get-Command mkqnximage -ErrorAction Stop).Source }),
+            @('VMware Workstation', { $p = 'C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe'; if (Test-Path $p) { $p } else { throw 'vmrun.exe not found' } }))) {
+        try { '{0,-20} ok       {1}' -f $step[0], (& $step[1]) } catch { $ok = $false; '{0,-20} MISSING  {1}' -f $step[0], $_.Exception.Message }
+    }
+    if (-not $ok) { throw 'Something is missing, see above.' }
+}
+function Invoke-Build {
+    Import-SdpEnvironment
+    New-Item -ItemType Directory -Force $evidence | Out-Null
+    Invoke-Bash 'set -o pipefail; sh scripts/build-qnx.sh 2>&1 | tee evidence/00_build.txt'
+    if ($LASTEXITCODE -ne 0) { throw 'The build failed. The output is in evidence\00_build.txt' }
+}
+function Invoke-Boot {
+    Import-SdpEnvironment
+    New-Item -ItemType Directory -Force $vm, $evidence | Out-Null
+    # A key of its own, kept in vm\ (which git ignores), so your personal keys are not involved.
+    if (-not (Test-Path $key)) {
+        Invoke-Bash "ssh-keygen -q -t ed25519 -N '' -C linproc-test-vm -f vm/ssh_key"
+        if ($LASTEXITCODE -ne 0) { throw 'ssh-keygen failed' }
+    }
+    Invoke-Checked 'mkqnximage' { Invoke-Mkqnximage @('--type=vmware', '--arch=x86_64', '--hostname=linproc', "--ssh-ident=$($key -replace '\\', '/').pub", '--run=-h') }
+    # The address appears some seconds after the machine starts.
+    for ($try = 1; ; $try++) {
+        try { $script:Ip = Get-TargetIp; break } catch { if ($try -ge 20) { throw }; Start-Sleep -Seconds 3 }
+    }
     Invoke-OnTarget 'bash tests/target/wait_and_record.sh'
     if ($LASTEXITCODE -ne 0) { throw 'The virtual machine started, but ssh to it does not work.' }
+    "QNX is running at $Ip"
 }
 function Invoke-Gate { Invoke-OnTarget 'bash tests/target/run_gate.sh'; if ($LASTEXITCODE -ne 0) { throw 'The gate did not pass completely. See evidence\01_gate.txt' } }
 function Invoke-Test { Invoke-OnTarget 'bash tests/target/run_target_tests.sh'; if ($LASTEXITCODE -ne 0) { throw 'Some tests failed. See evidence\target_tests.log' } }

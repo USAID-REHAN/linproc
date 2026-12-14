@@ -25,8 +25,9 @@ These do not depend on QNX and are covered by `make test-host`.
 | 7 | Process names were cut to 16 characters. Linux shows 15. `procnto-smp-instr` is long enough to show it | `test_format` |
 | 8 | `cpuinfo` was cut off when many CPUs have long flag lists | `test_format` |
 | 9 | A line break in a process name could forge extra lines in `status` | `test_format` |
-| 10 | `btime` could change by one second between reads, because whole seconds were subtracted | none: the code is in the QNX layer |
-| 11 | Each open file reserved 32 kB, however short its text | none: the code is in the QNX layer |
+| 10 | The CPU counters in `stat` could go down by one tick on an idle system. A program that subtracts two readings then shows an absurd load | `test_load` |
+| 11 | `btime` could change by one second between reads, because whole seconds were subtracted | none: the code is in the QNX layer |
+| 12 | Each open file reserved 32 kB, however short its text | none: the code is in the QNX layer |
 
 ## Found on the target
 

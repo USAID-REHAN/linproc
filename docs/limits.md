@@ -31,6 +31,10 @@ programs expect it. `-M 400` limits the two process files to root. Command lines
 | `loadavg` | all three averages | Start from 0 when LinProc starts |
 
 - `cpuinfo` has the x86_64 layout. Other processors report "unknown" names.
+- `cpuinfo` `flags` holds the common features only. `lm`, `nx` and `avx2`, for example, are never
+  listed, so a missing flag does not mean that the processor lacks the feature.
+- `cpuinfo` shows all CPUs as cores of one package, and `bogomips` is twice the clock speed. Neither
+  is measured.
 - `cpuinfo` and `stat` describe at most 64 CPUs.
 - `<pid>` directories do not list `stat` and `status`. They open by name, but `ls` does not show them.
 

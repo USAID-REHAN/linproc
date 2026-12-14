@@ -7,6 +7,7 @@
  *               of process 1 that run at priority 0, one per CPU
  *   processes   devctl DCMD_PROC_INFO / DCMD_PROC_TIDSTATUS on /proc/<pid>/ctl   */
 #include "lp_collect.h"
+#include "../lp_load.h"
 #include "../lp_cpuid.h"
 #include "../lp_vmstat.h"
 #include <devctl.h>
@@ -57,13 +58,19 @@ static int read_vmstat(const char *path, char *text, size_t size)
     return 0;
 }
 
+static const char *mem_source = "nothing";
+const char *lp_collect_mem_source(void) { return mem_source; }
+
 int lp_collect_mem(lp_mem_t *m)
 {
     static char text[16384];
     /* LINPROC_NO_VMSTATS=1 forces the fallback path so that it can be tested. */
     if (!getenv("LINPROC_NO_VMSTATS") && read_vmstat("/proc/vm/stats", text, sizeof text) == 0 &&
-        lp_mem_from_vmstats(text, m) == 0)
+        lp_mem_from_vmstats(text, m) == 0) {
+        mem_source = "/proc/vm/stats";
         return 0;
+    }
+    mem_source = "the system page";
     memset(m, 0, sizeof *m);
     /* Fallback used on images without /proc/vm/stats or when it is not readable. */
     struct stat st;
@@ -177,13 +184,12 @@ int lp_collect_uptime(lp_uptime_t *u)
 int lp_collect_stat(lp_stat_t *s)
 {
     memset(s, 0, sizeof *s);
-    uint64_t up_ticks = uptime_ns() / NS_PER_TICK;
+    static lp_cpu_split_t split[LP_MAX_CPU];
     s->ncpu = cpu_count();
     for (int i = 0; i < s->ncpu; i++) {
-        uint64_t idle = idle_ns(i) / NS_PER_TICK;
-        if (idle > up_ticks) idle = up_ticks;
-        s->cpu[i].idle = idle;
-        s->cpu[i].user = up_ticks - idle;      /* QNX does not split user and kernel time here */
+        lp_cpu_split(&split[i], uptime_ns(), idle_ns(i));
+        s->cpu[i].idle = split[i].idle;
+        s->cpu[i].user = split[i].busy;         /* QNX does not split user and kernel time here */
         s->total.idle += s->cpu[i].idle;
         s->total.user += s->cpu[i].user;
     }
