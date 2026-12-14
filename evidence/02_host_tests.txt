@@ -83,6 +83,6 @@ sh tests/host/test_procps.sh
                total        used        free      shared  buff/cache   available
 Mem:         2097152      497152     1500000        4096      120000     1600000
 Swap:              0           0           0
- 12:08:07 up 0 min,  0 user,  load average: 0.10, 0.05, 0.01
+ 15:46:38 up 0 min,  0 user,  load average: 0.10, 0.05, 0.01
 procps conformance passed
 ALL HOST TESTS PASSED

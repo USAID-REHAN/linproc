@@ -39,6 +39,5 @@ programs expect it. `-M 400` limits the two process files to root. Command lines
 - `<pid>` directories do not list `stat` and `status`. They open by name, but `ls` does not show them.
 
 - Process 1 shows 12 kB of memory. That is what QNX reports for the process manager itself.
-- `loadavg` counts threads. Threads of process 1 that are running are left out, because the one that
-  answers LinProc's question is always among them.
+- `loadavg` counts threads. The threads of process 1, the QNX kernel's own, are left out.
 - Tested on x86_64 in VMware only. The Arm build and real boards have not been tried.

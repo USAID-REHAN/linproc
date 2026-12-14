@@ -25,12 +25,14 @@ QNX linproc 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 323603
 348182
 49157
+548889
+548895
 57351
 65544
-671746
-684053
-684055
-688152
+663554
+675861
+675863
+679960
 73737
 81930
 86022
@@ -44,13 +46,13 @@ vm
 
 == ls -l /proc/1
 total 0
-----------  1 root root 0 2026-12-14 15:18 as
-----------  1 root root 0 2026-12-14 15:18 cmdline
-----------  1 root root 0 2026-12-14 15:18 ctl
-----------  1 root root 0 2026-12-14 15:18 exefile
-----------  1 root root 0 2026-12-14 15:18 mappings
-----------  1 root root 0 2026-12-14 15:18 pmap
-----------  1 root root 0 2026-12-14 15:18 vmstat
+----------  1 root root 0 2026-12-14 15:36 as
+----------  1 root root 0 2026-12-14 15:36 cmdline
+----------  1 root root 0 2026-12-14 15:36 ctl
+----------  1 root root 0 2026-12-14 15:36 exefile
+----------  1 root root 0 2026-12-14 15:36 mappings
+----------  1 root root 0 2026-12-14 15:36 pmap
+----------  1 root root 0 2026-12-14 15:36 vmstat
 
 == cat /proc/vm/stats
 vm_aspace=24
@@ -58,20 +60,20 @@ vm_object=24
 vm_shmem=36
 vm_tymem=5
 vm_physobj=102
-vmem_avail=0x353dd (851.863MB)
+vmem_avail=0x35455 (852.332MB)
 pmem_xdom_page=0
 pmem_xdom_contig=0
 fd_pend_close=2
 fd_free_objs=1
-kmem_vavail=0xffe547 (63.973GB)
+kmem_vavail=0xffe545 (63.973GB)
 page_count=0x3ff7f (1023.496MB)
 anon_count=0x0 (0.000kB)
-cache_object=0x9cc (9.796MB)
+cache_object=0x988 (9.531MB)
 cache_shmem=0x200 (2.000MB)
-pages_allocated=0x915b (145.355MB)
+pages_allocated=0x90e2 (144.882MB)
 pages_mapped=0x0 (0.000kB)
-pages_free=0x353dd (851.863MB)
-pages_kernel=0xff4 (15.953MB)
+pages_free=0x35455 (852.332MB)
+pages_kernel=0xff5 (15.957MB)
 pages_reserved=0xa53 (10.324MB)
 
 == cat /proc/1/vmstat
@@ -86,15 +88,15 @@ as_stats.anon_rsv=0x0 (0.000kB)
 as_stats.rlimit_data=0x0 (0.000kB)
 
 == pidin info
-CPU:X86_64 Release:8.0.0  FreeMem:851MB/1023MB BootTime:Dec 14 15:17:40 UTC 2026
-Processes: 24, Threads: 118
+CPU:X86_64 Release:8.0.0  FreeMem:852MB/1023MB BootTime:Dec 14 15:36:04 UTC 2026
+Processes: 24, Threads: 115
 Processor1: 590510 Intel 686 F6M158S10 2592MHz FPU 
 Processor2: 590510 Intel 686 F6M158S10 2592MHz FPU 
 
 == pidin -p 1
      pid tid name                         prio STATE          Blocked                     
-       1   1 /proc/boot/procnto-smp-instr   0f READY                                      
-       1   2 /proc/boot/procnto-smp-instr   0f RUNNING                                    
+       1   1 /proc/boot/procnto-smp-instr   0f RUNNING                                    
+       1   2 /proc/boot/procnto-smp-instr   0f READY                                      
        1   3 /proc/boot/procnto-smp-instr 255i INTR                                       
        1   4 /proc/boot/procnto-smp-instr 255i INTR                                       
        1   5 /proc/boot/procnto-smp-instr 254i INTR                                       
@@ -103,10 +105,10 @@ Processor2: 590510 Intel 686 F6M158S10 2592MHz FPU
        1   8 /proc/boot/procnto-smp-instr  10r ???                                        
        1   9 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  10 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
-       1  11 /proc/boot/procnto-smp-instr  10r RUNNING                                    
-       1  12 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  11 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  12 /proc/boot/procnto-smp-instr  10r RUNNING                                    
        1  13 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  14 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  15 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
-       1  16 /proc/boot/procnto-smp-instr  21r RECEIVE        1                           
+       1  16 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  17 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           

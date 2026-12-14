@@ -36,7 +36,7 @@ because the image has no SLM. Comparing the numbers with `pidin` by eye then sho
 
 | # | The code assumed | QNX does | Changed | Test |
 |---|---|---|---|---|
-| 13 | Any running thread is load | While LinProc asks about process 1, a thread of process 1 is running to give the answer. An idle system showed a load of 0.39 after 30 seconds, on its way to 1.00 | Running threads of process 1 are not counted | D6d |
+| 13 | Any running thread is load | While LinProc asks about process 1, a thread of process 1 is running to give the answer. An idle system showed a load of 0.39 after 30 seconds, on its way to 1.00. The clock interrupt threads of process 1 also wake up at the same moment as LinProc's timer | Threads of process 1 are not counted, as Linux does not count interrupts | D6d |
 | 14 | The parent of process 1 is 0 | Process 1 is its own parent. A Linux program that walks up the tree could loop forever | Reported as 0, as on Linux | C2b |
 
 And about the tools, on a Windows host:

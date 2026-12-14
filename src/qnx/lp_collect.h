@@ -15,7 +15,7 @@ int lp_collect_uptime(lp_uptime_t *u);
 int lp_collect_stat(lp_stat_t *s);
 int lp_collect_version(lp_version_t *v, const char *release);
 int lp_collect_proc(int pid, lp_proc_t *p);
-/* Counts processes, and threads that are RUNNING or READY (idle threads and the
- * calling thread excluded). Also reports the highest pid seen. */
+/* Counts processes, and threads that are RUNNING or READY (the kernel's own
+ * threads and the calling thread excluded). Also reports the highest pid seen. */
 int lp_collect_census(unsigned *runnable, unsigned *total_threads, unsigned *processes, int *last_pid);
 #endif

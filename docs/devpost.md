@@ -48,7 +48,7 @@ system goes on (tests E1 to E3). FreeBSD solved the same problem with code insid
   18 of 18 on QNX with LinProc.
 - `psutil`, `free` and `uptime` read LinProc's text on Linux, unmodified, and report the right values.
 - Acceptance tests on QNX: 42 passed, 0 failed.
-- After a kill, SLM brings the files back in about 500 ms, test overhead included.
+- After a kill, SLM brings the files back in about half a second, test overhead included.
 
 ## Challenges
 
@@ -58,8 +58,8 @@ default, so LinProc would have gone blind the moment it gave up root. The full l
 `docs/qnx-fixes.md`. 
 
 Then the first run on QNX passed 38 of 40 tests, and the numbers still were not right. An idle system
-showed a load average that crept up to 1. LinProc was counting the kernel thread that was busy
-answering LinProc. No test had looked for that, so now one does.
+showed a load average that crept up to 1. LinProc was counting the kernel threads that were busy
+answering LinProc or the clock. No test had looked for that, so now one does.
 
 ## Limits
 

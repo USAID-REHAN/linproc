@@ -124,13 +124,6 @@ static int open_ctl(int pid)
 static int idle_tid[LP_MAX_CPU];
 static int idle_count;
 
-static int is_idle_thread(int pid, int tid)
-{
-    if (pid != 1) return 0;
-    for (int i = 0; i < idle_count; i++) if (idle_tid[i] == tid) return 1;
-    return 0;
-}
-
 /* procnto runs one idle thread per CPU, at priority 0, which no other thread may
  * use. If the scan does not find exactly one per CPU, fall back to the older rule
  * that they are threads 1..num_cpu. Returns 1 when the scan worked. */
@@ -227,11 +220,10 @@ static void scan_threads(int fd, int pid, unsigned *runnable, unsigned *threads)
         st.tid = tid;
         if (devctl(fd, DCMD_PROC_TIDSTATUS, &st, sizeof st, NULL) != EOK || st.tid < tid) break;
         (*threads)++;
-        int idle = is_idle_thread(pid, st.tid);
-        /* This thread waits for the answer, and the thread of process 1 that gives it is
-         * RUNNING each time we look. Neither is load: both exist only because we ask. */
-        int me = (pid == self_pid && st.tid == self_tid) || (pid == 1 && st.state == STATE_RUNNING);
-        if (!idle && !me && (st.state == STATE_RUNNING || st.state == STATE_READY)) (*runnable)++;
+        /* Not load, as on Linux: the threads of process 1 (the idle threads, the interrupt
+         * threads, and the one that is RUNNING to answer this question) and this thread. */
+        if (pid == 1 || (pid == self_pid && st.tid == self_tid)) continue;
+        if (st.state == STATE_RUNNING || st.state == STATE_READY) (*runnable)++;
     }
 }
 

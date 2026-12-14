@@ -15,7 +15,7 @@ The programs do not change.
 memwatch: cannot read /proc/meminfo
 # ./linproc -p &
 # ./memwatch
-memory: 1023 MB total, 840 MB available, 17.9% used
+memory: 1023 MB total, 845 MB available, 17.4% used
 ```
 
 ## Facts
@@ -134,7 +134,7 @@ consistent file, as on Linux.
 | Unmodified `psutil`, `free` and `uptime` read LinProc's text on Linux | pass | [evidence/02_host_tests.txt](evidence/02_host_tests.txt) |
 | Gate: may a process add files inside `/proc`? | yes, all three gates pass | [evidence/01_gate.txt](evidence/01_gate.txt) |
 | Acceptance tests on QNX | 42 passed, 0 failed | [evidence/target_tests.log](evidence/target_tests.log) |
-| Load average after 60 s of two busy loops | 1.25 (theory: 1.26) | [evidence/04_loadavg.txt](evidence/04_loadavg.txt) |
+| Load average after 60 s of two busy loops | 1.29 (theory: 1.26), and 0.00 on an idle system | [evidence/04_loadavg.txt](evidence/04_loadavg.txt) |
 | The numbers beside those of QNX's own tools | agree | [evidence/03_sanity.txt](evidence/03_sanity.txt) |
 
 `lp_check` has no `#ifdef`: the program that approves the Linux kernel is the one that judges LinProc.

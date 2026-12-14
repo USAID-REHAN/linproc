@@ -101,7 +101,7 @@ t "D6b the memory numbers still come from /proc/vm/stats"  bash -c "$SSH 'cat $D
 # LinProc must not count the kernel thread that answers its own questions: that alone would
 # bring an idle system to 1.00 (0.39 after the 30 seconds that this waits).
 sleep 30; L0=$(r "cat /proc/loadavg" | cut -d' ' -f1)
-t "D6d an idle system has a load average near 0 (${L0:-none})" awk "BEGIN { exit !(\"$L0\" != \"\" && ${L0:-1} < 0.2) }"
+t "D6d an idle system has a load average near 0 (${L0:-none})" awk "BEGIN { exit !(\"$L0\" != \"\" && ${L0:-1} < 0.1) }"
 # The average only moves when the 5 second timer pulse arrives and sees the two loops.
 OUT=$(r "cat /proc/loadavg; (while :; do :; done) & a=\$!; (while :; do :; done) & b=\$!; sleep 12; cat /proc/loadavg; kill \$a \$b")
 L1=$(printf '%s\n' "$OUT" | grep -E '^[0-9.]+ [0-9.]+ ' | head -1 | cut -d' ' -f1); L2=$(printf '%s\n' "$OUT" | grep -E '^[0-9.]+ [0-9.]+ ' | tail -1 | cut -d' ' -f1)
