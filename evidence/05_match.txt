@@ -1,0 +1,1 @@
+lp_check: identical results on Linux and on QNX

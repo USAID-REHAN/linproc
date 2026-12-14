@@ -13,7 +13,7 @@ linproc: ready (uid 0)
 PASS B1 meminfo starts with MemTotal
 PASS B2 stat starts with the cpu line
 PASS B3 version looks like Linux
-PASS B4 uptime moves forward (183.97 -> 186.36)
+PASS B4 uptime moves forward (510.84 -> 513.11)
 PASS B5 QNX's own /proc still works: pidin
 PASS B6 QNX's own /proc still works: /proc/1/cmdline
 PASS B7 QNX's own /proc still works: /proc/boot
@@ -53,6 +53,7 @@ PASS pid/cmdline  first NUL separated argument is argv[0]
 18 passed, 0 failed
 PASS C1 the shared checker passes on QNX
 PASS C2 /proc/1/stat names procnto
+PASS C2b process 1 has no parent, as on Linux
 PASS C3 a missing pid gives an error, not data
 PASS C4 native files under a pid still work
 PASS C5 pidin still lists processes with the overlay on
@@ -77,7 +78,8 @@ PASS D4 process files still work
 PASS D5 memory of another user's process is still reported
 PASS D6 the load average still sees other processes
 PASS D6b the memory numbers still come from /proc/vm/stats
-PASS D6c the load average rises while two loops run (0.00 -> 0.52)
+PASS D6d an idle system has a load average near 0 (0.05)
+PASS D6c the load average rises while two loops run (0.05 -> 0.34)
 linproc: idle threads of process 1 (found at priority 0): 1 2
 linproc: serving /proc/meminfo
 linproc: serving /proc/cpuinfo
@@ -114,5 +116,5 @@ PASS E1 after LinProc is killed, QNX keeps running
 PASS E2 after LinProc is killed, its files are gone
 PASS E3 after LinProc is killed, QNX's /proc is intact
 PASS E4 SLM starts LinProc
-PASS E5 SLM restarted LinProc after a crash (process 22286360 -> 22442008), files back in about 500 ms (includes ssh round trips)
-== 40 passed, 0 failed
+PASS E5 SLM restarted LinProc after a crash (process 40787992 -> 40943640), files back in about 493 ms (includes ssh round trips)
+== 42 passed, 0 failed

@@ -228,7 +228,9 @@ static void scan_threads(int fd, int pid, unsigned *runnable, unsigned *threads)
         if (devctl(fd, DCMD_PROC_TIDSTATUS, &st, sizeof st, NULL) != EOK || st.tid < tid) break;
         (*threads)++;
         int idle = is_idle_thread(pid, st.tid);
-        int me = (pid == self_pid && st.tid == self_tid);
+        /* This thread waits for the answer, and the thread of process 1 that gives it is
+         * RUNNING each time we look. Neither is load: both exist only because we ask. */
+        int me = (pid == self_pid && st.tid == self_tid) || (pid == 1 && st.state == STATE_RUNNING);
         if (!idle && !me && (st.state == STATE_RUNNING || st.state == STATE_READY)) (*runnable)++;
     }
 }
@@ -266,7 +268,7 @@ int lp_collect_proc(int pid, lp_proc_t *p)
     if (rc != EOK) { close(fd); return rc; }
 
     p->pid = info.pid;
-    p->ppid = info.parent;
+    p->ppid = info.parent == info.pid ? 0 : info.parent;     /* process 1 is its own parent on QNX */
     p->pgrp = info.pgrp;
     p->sid = info.sid;
     p->uid = info.uid;   p->euid = info.euid;

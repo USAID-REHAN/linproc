@@ -69,6 +69,7 @@ stop_all; start -v -p | tee -a "$LOG"
 r "$DIR/lp_check" | tee -a "$LOG" > evidence/lp_check_qnx.txt
 t "C1 the shared checker passes on QNX"        grep -q ' 0 failed' evidence/lp_check_qnx.txt
 t "C2 /proc/1/stat names procnto"              bash -c "$SSH 'cat /proc/1/stat' | grep -Eq '^1 \(procnto[^)]{0,8}\) [RS] '"
+t "C2b process 1 has no parent, as on Linux"   bash -c "$SSH 'cat /proc/1/stat' | grep -Eq '^1 \(.*\) . 0 '"
 t "C3 a missing pid gives an error, not data"  fails "cat /proc/999999/stat"
 t "C4 native files under a pid still work"     bash -c "$SSH 'ls /proc/1' | grep -q ctl"
 t "C5 pidin still lists processes with the overlay on" bash -c "$SSH 'pidin' | grep -q linproc"
@@ -97,6 +98,10 @@ t "D3 shell redirection still works"         bash -c "$SSH 'cat < /proc/uptime' 
 [ -n "$P" ] && t "D5 memory of another user's process is still reported" bash -c "$SSH 'cat /proc/self/status' | grep '^VmRSS:' | grep -Eq '[1-9][0-9]* kB'"
 t "D6 the load average still sees other processes" bash -c "$SSH 'cat /proc/loadavg' | grep -Eq '/[1-9][0-9]+ [0-9]+$'"
 t "D6b the memory numbers still come from /proc/vm/stats"  bash -c "$SSH 'cat $DIR/linproc.out' | grep -q 'memory numbers come from /proc/vm/stats'"
+# LinProc must not count the kernel thread that answers its own questions: that alone would
+# bring an idle system to 1.00 (0.39 after the 30 seconds that this waits).
+sleep 30; L0=$(r "cat /proc/loadavg" | cut -d' ' -f1)
+t "D6d an idle system has a load average near 0 (${L0:-none})" awk "BEGIN { exit !(\"$L0\" != \"\" && ${L0:-1} < 0.2) }"
 # The average only moves when the 5 second timer pulse arrives and sees the two loops.
 OUT=$(r "cat /proc/loadavg; (while :; do :; done) & a=\$!; (while :; do :; done) & b=\$!; sleep 12; cat /proc/loadavg; kill \$a \$b")
 L1=$(printf '%s\n' "$OUT" | grep -E '^[0-9.]+ [0-9.]+ ' | head -1 | cut -d' ' -f1); L2=$(printf '%s\n' "$OUT" | grep -E '^[0-9.]+ [0-9.]+ ' | tail -1 | cut -d' ' -f1)

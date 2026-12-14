@@ -1,0 +1,27 @@
+# cat /proc/meminfo
+cat: /proc/meminfo: No such file or directory
+# ./memwatch
+memwatch: cannot read /proc/meminfo
+# ./linproc -v -p &
+linproc: idle threads of process 1 (found at priority 0): 1 2
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: serving /proc/<pid>/stat and status
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 0)
+# ./memwatch
+memory: 1023 MB total, 840 MB available, 17.9% used
+# ./cpuload
+cpu0   2.0% busy
+cpu1   1.0% busy
+# sh sysinfo.sh
+cpus:      2
+cpu model:  Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
+mem total: 1048060 kB
+uptime:    602.16 s
+load:      0.00 0.00 0.00
+kernel:    Linux version 5.15.0-linproc
