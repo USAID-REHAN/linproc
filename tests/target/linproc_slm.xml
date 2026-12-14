@@ -1,0 +1,8 @@
+<SLM:system>
+    <SLM:component name="linproc">
+        <SLM:command>/data/linproc/linproc</SLM:command>
+        <SLM:args>-p -U 990:990</SLM:args>
+        <SLM:repair backoff="0">restart</SLM:repair>
+        <SLM:waitfor wait="pathname" polltime="20:5000">/proc/meminfo</SLM:waitfor>
+    </SLM:component>
+</SLM:system>
