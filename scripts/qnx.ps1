@@ -23,8 +23,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $vm = Join-Path $root 'vm'
+$image = Join-Path $vm 'image'      # mkqnximage wants a folder of its own
 $key = Join-Path $vm 'ssh_key'
 $evidence = Join-Path $root 'evidence'
+$vmrun = 'C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe'
 
 function Find-Sdp {
     foreach ($dir in @($Sdp, $env:QNX_SDP, 'D:\qnx800', "$env:USERPROFILE\qnx800", 'C:\qnx800')) {
@@ -56,15 +58,14 @@ function Invoke-Bash([string]$Script) {
     try { & (Find-Bash) -c $Script } finally { Pop-Location }
 }
 function Invoke-Mkqnximage([string[]]$Options) {
-    Push-Location $vm
+    Push-Location $image
     try { cmd.exe /d /c "mkqnximage $($Options -join ' ')" } finally { Pop-Location }
 }
-# mkqnximage --getip needs multicast DNS. If that is blocked, VMware's DHCP leases know the address.
+# VMware's DHCP leases know the address at once. mkqnximage --getip needs multicast DNS, and
+# takes a minute to give up when that is blocked, so it is only the fallback.
 function Get-TargetIp {
     if ($Ip) { return $Ip }
-    $found = Invoke-Mkqnximage @('--getip') | Select-String -Pattern '\b\d{1,3}(\.\d{1,3}){3}\b' | Select-Object -Last 1
-    if ($found) { return $found.Matches[0].Value }
-    $vmx = Get-ChildItem -Path (Join-Path $vm 'local') -Recurse -Filter '*.vmx' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $vmx = Get-ChildItem -Path (Join-Path $image 'local') -Recurse -Filter '*.vmx' -ErrorAction SilentlyContinue | Select-Object -First 1
     $leases = 'C:\ProgramData\VMware\vmnetdhcp.leases'
     if ($vmx -and (Test-Path $leases)) {
         $line = Select-String -Path $vmx.FullName -Pattern 'ethernet0\.(generatedAddress|address)\s*=\s*"([0-9a-fA-F:]{17})"' | Select-Object -First 1
@@ -75,6 +76,8 @@ function Get-TargetIp {
             if ($mine) { return $mine.Groups[1].Value }
         }
     }
+    $found = Invoke-Mkqnximage @('--getip') | Select-String -Pattern '\b\d{1,3}(\.\d{1,3}){3}\b' | Select-Object -Last 1
+    if ($found) { return $found.Matches[0].Value }
     throw 'Cannot find the address of the target. Log in on its console (root / root), run ifconfig, and pass -Ip.'
 }
 # The scripts run in the project folder, so a relative key path avoids all quoting trouble.
@@ -92,7 +95,7 @@ function Invoke-Check {
             @('Git for Windows', { Find-Bash }),
             @('qcc', { Import-SdpEnvironment; (Get-Command qcc).Source }),
             @('mkqnximage', { (Get-Command mkqnximage -ErrorAction Stop).Source }),
-            @('VMware Workstation', { $p = 'C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe'; if (Test-Path $p) { $p } else { throw 'vmrun.exe not found' } }))) {
+            @('VMware Workstation', { if (Test-Path $vmrun) { $vmrun } else { throw 'vmrun.exe not found' } }))) {
         try { '{0,-20} ok       {1}' -f $step[0], (& $step[1]) } catch { $ok = $false; '{0,-20} MISSING  {1}' -f $step[0], $_.Exception.Message }
     }
     if (-not $ok) { throw 'Something is missing, see above.' }
@@ -105,13 +108,26 @@ function Invoke-Build {
 }
 function Invoke-Boot {
     Import-SdpEnvironment
-    New-Item -ItemType Directory -Force $vm, $evidence | Out-Null
+    New-Item -ItemType Directory -Force $image, $evidence | Out-Null
     # A key of its own, kept in vm\ (which git ignores), so your personal keys are not involved.
     if (-not (Test-Path $key)) {
         Invoke-Bash "ssh-keygen -q -t ed25519 -N '' -C linproc-test-vm -f vm/ssh_key"
         if ($LASTEXITCODE -ne 0) { throw 'ssh-keygen failed' }
     }
-    Invoke-Checked 'mkqnximage' { Invoke-Mkqnximage @('--type=vmware', '--arch=x86_64', '--hostname=linproc', "--ssh-ident=$($key -replace '\\', '/').pub", '--run=-h') }
+    $vmx = Join-Path $image 'local\vmware_files\vmware.vmx'
+    if (-not (Test-Path (Join-Path $image 'output\disk-vmware.vmdk'))) {
+        # The emulated IDE disk can take longer to appear than the 5 seconds the image waits by
+        # default. The image then starts without its file systems. This local snippet waits longer.
+        New-Item -ItemType Directory -Force (Join-Path $image 'local\snippets') | Out-Null
+        [IO.File]::WriteAllText((Join-Path $image 'local\snippets\definitions.zz_disk_wait'), "#undef __DEVB_OPTS__`n#define __DEVB_OPTS__ ; waitfor /dev/hd0 90`n")
+        # --sshd-pregen=no: on Windows, generating the host keys here stops at a hidden prompt.
+        Invoke-Checked 'mkqnximage' { Invoke-Mkqnximage @('--type=vmware', '--arch=x86_64', '--hostname=linproc', "--ssh-ident=$($key -replace '\\', '/').pub", '--sshd-pregen=no', '--force') }
+        # The template asks for nested virtualization. VMware refuses that, and the whole start,
+        # when Hyper-V is active (Docker and WSL use it). LinProc does not need it.
+        $text = (Get-Content -Raw $vmx) -replace 'vhv\.enable = "TRUE"', 'vhv.enable = "FALSE"'
+        [IO.File]::WriteAllText($vmx, $text)
+    }
+    if (-not ((& $vmrun list) -match [regex]::Escape($vmx))) { Invoke-Checked 'Starting the virtual machine' { & $vmrun start $vmx nogui } }
     # The address appears some seconds after the machine starts.
     for ($try = 1; ; $try++) {
         try { $script:Ip = Get-TargetIp; break } catch { if ($try -ge 20) { throw }; Start-Sleep -Seconds 3 }

@@ -97,7 +97,7 @@ static void lp_ocb_free(IOFUNC_OCB_T *ocb)
     free(ocb);
 }
 
-static iofunc_funcs_t ocb_funcs = { _IOFUNC_NFUNCS, lp_ocb_calloc, lp_ocb_free };
+static iofunc_funcs_t ocb_funcs = { .nfuncs = _IOFUNC_NFUNCS, .ocb_calloc = lp_ocb_calloc, .ocb_free = lp_ocb_free };
 
 static int lp_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
 {

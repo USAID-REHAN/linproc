@@ -1,0 +1,6 @@
+qcc gate_spike
+qcc linproc
+qcc lp_check
+qcc memwatch
+qcc cpuload
+built for x86_64: build/qnx

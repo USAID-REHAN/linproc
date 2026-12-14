@@ -207,7 +207,7 @@ int lp_collect_version(lp_version_t *v, const char *release)
     struct utsname un;
     memset(v, 0, sizeof *v);
     snprintf(v->release, sizeof v->release, "%s", release);
-    if (uname(&un) == 0) snprintf(v->host_os, sizeof v->host_os, "%s %s %s", un.sysname, un.release, un.machine);
+    if (uname(&un) == 0) snprintf(v->host_os, sizeof v->host_os, "%.30s %.30s %.30s", un.sysname, un.release, un.machine);
     else snprintf(v->host_os, sizeof v->host_os, "QNX");
     snprintf(v->compiler, sizeof v->compiler, "qcc %s", __VERSION__);
     snprintf(v->build_date, sizeof v->build_date, "%s", __DATE__);
