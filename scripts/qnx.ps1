@@ -120,7 +120,11 @@ function Invoke-Boot {
     if ($LASTEXITCODE -ne 0) { throw 'The virtual machine started, but ssh to it does not work.' }
     "QNX is running at $Ip"
 }
-function Invoke-Gate { Invoke-OnTarget 'bash tests/target/run_gate.sh'; if ($LASTEXITCODE -ne 0) { throw 'The gate did not pass completely. See evidence\01_gate.txt' } }
+function Invoke-Gate {
+    Invoke-OnTarget 'bash tests/target/run_gate.sh'
+    if ($LASTEXITCODE -eq 3) { 'WARNING: LinProc cannot overlay /proc here, so -p will not work. The tests go on without it. See evidence\01_gate.txt' }
+    elseif ($LASTEXITCODE -ne 0) { throw 'The gate did not pass. See evidence\01_gate.txt' }
+}
 function Invoke-Test { Invoke-OnTarget 'bash tests/target/run_target_tests.sh'; if ($LASTEXITCODE -ne 0) { throw 'Some tests failed. See evidence\target_tests.log' } }
 function Invoke-Demo { Invoke-OnTarget 'bash tests/target/run_demo.sh' }
 

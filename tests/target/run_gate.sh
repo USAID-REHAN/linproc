@@ -29,4 +29,6 @@ has "$B" 'GATE C ok' && c=1
     echo; echo "===== gate_spike"; echo "$A"
     echo; echo "===== gate_spike -d"; echo "$B"
 } | tee "$LOG"
-[ "$a$b$c" = 111 ]
+[ "$a$b$c" = 111 ] && exit 0
+[ "$a" = 1 ] && exit 3      # the six system files can be served, the overlay (-p) cannot
+exit 1

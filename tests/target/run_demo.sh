@@ -10,13 +10,14 @@ r() { ssh $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o Lo
 start() { r "cd $DIR && (./linproc $* >linproc.out 2>&1 &); sleep 1; cat linproc.out"; }
 stop() { r "slay -f slm_linproc; slay -f linproc" >/dev/null; sleep 0.5; }
 mkdir -p evidence
+P=-p; if grep -Eq '^GATE [BC].*FAIL' evidence/01_gate.txt 2>/dev/null; then P=; fi      # no overlay on this target
 r true || { echo "the target at $IP does not answer on ssh"; exit 2; }
 
 stop
 {
     echo "# cat /proc/meminfo";  r "cat /proc/meminfo"
     echo "# ./memwatch";         r "cd $DIR; ./memwatch"
-    echo "# ./linproc -v -p &";  start -v -p
+    echo "# ./linproc -v $P &";  start -v $P
     echo "# ./memwatch";         r "cd $DIR; ./memwatch"
     echo "# ./cpuload";          r "cd $DIR; ./cpuload"
     echo "# sh sysinfo.sh";      r "cd $DIR; sh sysinfo.sh"
