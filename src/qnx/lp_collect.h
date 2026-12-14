@@ -4,6 +4,9 @@
 #ifndef LP_COLLECT_H
 #define LP_COLLECT_H
 #include "../lp_model.h"
+/* Call once, before root is dropped. Finds procnto's idle threads and describes
+ * what it found in note. Returns ENOENT when it had to assume the thread ids. */
+int lp_collect_init(char *note, size_t n);
 int lp_collect_mem(lp_mem_t *m);
 int lp_collect_cpu(lp_cpu_t *c);
 int lp_collect_uptime(lp_uptime_t *u);

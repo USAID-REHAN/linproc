@@ -8,6 +8,8 @@
 #define LP_MAX_CPU   64
 #define LP_USER_HZ   100          /* Linux reports CPU times in 1/100 s ticks */
 #define LP_PAGE_KB   4            /* 4 KiB pages on x86_64 and aarch64 */
+#define LP_COMM_MAX  15           /* Linux shows at most 15 characters of a process name */
+#define LP_SNAPSHOT_MAX 65536     /* largest file LinProc serves: cpuinfo with LP_MAX_CPU entries */
 
 typedef struct {
     uint64_t total_kb, free_kb, avail_kb;
@@ -40,14 +42,14 @@ typedef struct { double l1, l5, l15; unsigned running, total; int last_pid; } lp
 
 typedef struct {
     char release[48];             /* reported Linux release, e.g. "5.15.0-linproc" */
-    char host_os[48];             /* real OS, e.g. "QNX 8.0.0 x86pc" */
+    char host_os[128];            /* real OS, e.g. "QNX 8.0.0 x86pc" */
     char compiler[32];            /* e.g. "qcc 12.2.0" */
     char build_date[40];
 } lp_version_t;
 
 typedef struct {
     int      pid, ppid, pgrp, sid;
-    char     comm[17];            /* Linux truncates to 15 chars + NUL */
+    char     comm[64];            /* full name; the formatters cut it to LP_COMM_MAX */
     char     state;               /* R S T Z */
     uint64_t utime, stime;        /* ticks */
     long     priority, nice;

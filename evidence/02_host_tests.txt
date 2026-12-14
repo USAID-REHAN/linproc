@@ -1,0 +1,92 @@
+host: Ubuntu 24.04.5 LTS container, Linux 6.6.87.2-microsoft-standard-WSL2
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+psutil 5.9.8
+free from procps-ng 4.0.4
+mkdir -p build/host
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_format tests/host/test_format.c src/lp_format.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_load tests/host/test_load.c src/lp_load.c -lm
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_path tests/host/test_path.c src/lp_path.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_cpuid tests/host/test_cpuid.c src/lp_cpuid.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/test_vmstat tests/host/test_vmstat.c src/lp_vmstat.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/gen_tree tests/host/gen_tree.c src/lp_format.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/lp_check tools/lp_check.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/memwatch linux-samples/memwatch.c
+gcc -std=gnu11 -Wall -Wextra -O2 -Werror -o build/host/cpuload linux-samples/cpuload.c
+build/host/test_format
+all format tests passed
+build/host/test_load
+load average tests passed
+build/host/test_path
+path parser tests passed
+build/host/test_cpuid
+cpuid matches /proc/cpuinfo (Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz)
+build/host/test_vmstat
+vmstat parser tests passed
+build/host/lp_check
+PASS meminfo      required keys present, one number each
+PASS meminfo      0 < MemTotal, MemFree and MemAvailable within it
+PASS meminfo      values carry the kB unit
+PASS cpuinfo      processor entries start at 0 and count up
+PASS stat         first line is 'cpu  ' with at least 8 counters
+PASS stat         one cpuN line per processor in cpuinfo
+PASS stat         btime, ctxt, processes and procs_running present
+PASS uptime       two decimals, uptime above zero
+PASS loadavg      three averages, running/total, last pid
+PASS version      starts with 'Linux version '
+PASS stat         byte by byte read gives one complete file
+PASS pid/stat     pid, (comm) and a valid state letter
+PASS pid/stat     at least 44 fields
+PASS pid/stat     parent pid matches getppid()
+PASS pid/status   Name, State and matching Pid
+PASS pid/status   Uid and Gid carry four ids
+PASS pid/status   Threads is at least 1
+PASS pid/cmdline  first NUL separated argument is argv[0]
+18 passed, 0 failed
+T=$(mktemp -d) && build/host/gen_tree $T && build/host/lp_check $T 4242
+PASS meminfo      required keys present, one number each
+PASS meminfo      0 < MemTotal, MemFree and MemAvailable within it
+PASS meminfo      values carry the kB unit
+PASS cpuinfo      processor entries start at 0 and count up
+PASS stat         first line is 'cpu  ' with at least 8 counters
+PASS stat         one cpuN line per processor in cpuinfo
+PASS stat         btime, ctxt, processes and procs_running present
+PASS uptime       two decimals, uptime above zero
+PASS loadavg      three averages, running/total, last pid
+PASS version      starts with 'Linux version '
+PASS stat         byte by byte read gives one complete file
+PASS pid/stat     pid, (comm) and a valid state letter
+PASS pid/stat     at least 44 fields
+PASS pid/status   Name, State and matching Pid
+PASS pid/status   Uid and Gid carry four ids
+PASS pid/status   Threads is at least 1
+PASS pid/cmdline  NUL separated arguments
+17 passed, 0 failed
+python3 tests/host/test_psutil.py
+ok   meminfo total: 2147483648
+ok   meminfo free: 1536000000
+ok   meminfo available: 1638400000
+ok   meminfo cached: 122880000
+ok   stat user: 3.0
+ok   stat system: 1.0
+ok   stat idle: 96.0
+ok   stat per cpu count: 3
+ok   stat ctxt: 12345
+ok   stat btime: 1765700000.0
+ok   cpuinfo processors: 3
+ok   pid stat name: 'io-sock'
+ok   pid stat ppid: 1
+ok   pid stat status: 'sleeping'
+ok   pid stat threads: 5
+ok   pid stat utime: 1.5
+ok   pid stat stime: 0.5
+ok   pid cmdline: ['io-sock', '-m', 'phy']
+ok   pid status uids: (0, 0, 0)
+ok   pid status ctx: 0
+psutil conformance passed
+sh tests/host/test_procps.sh
+               total        used        free      shared  buff/cache   available
+Mem:         2097152      497152     1500000        4096      120000     1600000
+Swap:              0           0           0
+ 11:38:25 up 0 min,  0 user,  load average: 0.10, 0.05, 0.01
+procps conformance passed
+ALL HOST TESTS PASSED

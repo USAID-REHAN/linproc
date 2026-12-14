@@ -1,0 +1,162 @@
+# LinProc
+
+**Linux style `/proc` files for QNX 8.0, so Linux programs that read them run unchanged.**
+
+> [[TARGET: remove this box once evidence/target_tests.log exists and passes]]
+> **Status:** the Linux side is built and tested. The QNX side is written from the QNX 8.0
+> documentation and has not been compiled with `qcc` or run on QNX yet.
+
+Linux programs learn about the system by reading files: `/proc/meminfo` for memory, `/proc/stat`
+for CPU load. QNX has no such files, so this code breaks when it is moved to QNX. LinProc is one
+small QNX process that adds the files, in the exact Linux format, filled with live QNX data.
+The programs do not change.
+
+```
+[[TARGET: paste from evidence/08_samples.txt: memwatch failing, linproc started, memwatch working]]
+```
+
+## Facts
+
+| | |
+|---|---|
+| QNX version | QNX SDP 8.0 (QNX Everywhere licence) |
+| Target | x86_64 virtual machine built with `mkqnximage`. Windows hosts use VMware, Ubuntu hosts use QEMU |
+| Toolchain | `qcc -Vgcc_ntox86_64` (gcc 12 backend) |
+| Category | Developer Tooling & Host Tools |
+
+## Build and run
+
+### Windows, with VMware Workstation
+
+Install QNX SDP 8.0 for Windows with QNX Software Center, and Git for Windows. Then:
+
+```powershell
+git clone https://github.com/[[OWNER]]/linproc
+cd linproc
+powershell -ExecutionPolicy Bypass -File scripts\qnx.ps1 all -Sdp D:\qnx800
+```
+
+`all` checks the tools, compiles, builds and boots a QNX image, runs the gate test and then the
+acceptance tests, and records the outputs in `evidence/`. Each step also exists on its own:
+`check`, `build`, `boot`, `gate`, `test`, `demo`, `shell`, `stop`.
+
+### Ubuntu, with QEMU
+
+```sh
+source ~/qnx800/qnxsdp-env.sh
+make qnx
+mkdir -p ~/qnxvm && cd ~/qnxvm
+mkqnximage --type=qemu --arch=x86_64 --hostname=linproc --ssh-ident=$HOME/.ssh/id_ed25519.pub --run=-h
+IP=$(mkqnximage --getip); cd -
+tests/target/run_gate.sh $IP
+tests/target/run_target_tests.sh $IP
+tests/target/run_demo.sh $IP
+```
+
+### By hand, on the target
+
+```sh
+./linproc -v &            # the six system files
+./linproc -v -p &         # the same, plus <pid>/stat and <pid>/status
+./linproc -p -U 990:990 & # the same, and root is dropped once the names are attached
+```
+
+| Option | Meaning |
+|---|---|
+| `-m path` | Where the files appear. Default `/proc` |
+| `-p` | Also serve `<pid>/stat` and `<pid>/status`. Off by default, see [Limits](#limits) |
+| `-M mode` | Permissions of the `<pid>` files. Default `444`, as on Linux. Use `400` to keep processes hidden from other users |
+| `-n` | No sampling between requests. `loadavg` then reports averages of 0 |
+| `-U uid:gid` | Drop root after start |
+| `-r release` | Linux release string in `version`. Default `5.15.0-linproc` |
+
+### Linux tests only
+
+No QNX needed. `make test-host` on Linux, or `make test-docker` anywhere with Docker.
+
+## What it serves
+
+| File | Filled from | Always 0 |
+|---|---|---|
+| `meminfo` | `/proc/vm/stats` | buffers, swap, slab |
+| `cpuinfo` | system page, CPUID | |
+| `stat` | CPU time clocks of the idle threads | system, iowait, irq, context switches |
+| `uptime` | monotonic clock, idle threads | |
+| `loadavg` | runnable threads, counted every 5 seconds | |
+| `version` | `uname()` | |
+| `<pid>/stat`, `<pid>/status` | `devctl()` on `/proc/<pid>/ctl`, `/proc/<pid>/vmstat` | page faults, signals, context switches |
+
+`<pid>/cmdline` already exists on QNX in the Linux format. LinProc leaves it alone.
+
+## How it works
+
+```
+  Linux program                      QNX path manager
+  open("/proc/meminfo")  ------->    who owns this name?
+                                       |              |
+                          a Linux name |              | everything else
+                                       v              v
+                                    LinProc        QNX's own /proc
+                                       |
+                                       +--> live QNX data
+```
+
+Each system file is its own name in the QNX pathname space. The longest match wins, so
+`/proc/meminfo` reaches LinProc and QNX keeps the rest. With `-p`, LinProc also sits in front of
+`/proc` itself. It answers for `<pid>/stat` and `<pid>/status`, and says "not mine" (`ENOENT`) for
+every other name, which sends the request on to QNX.
+
+Every `open()` takes one snapshot. A program that reads one byte at a time still sees one
+consistent file, as on Linux.
+
+| QNX feature | Where | Test |
+|---|---|---|
+| Resource manager in user space | `src/qnx/lp_main.c`: `main`, `lp_read` | B1 to B3 |
+| Pathname space, longest match | `resmgr_attach()` per file in `main` | B5 to B7 |
+| Overlay: `_RESMGR_FLAG_DIR \| _RESMGR_FLAG_BEFORE`, `ENOENT` to pass on | `lp_dir_open` | C2 to C5, gates B and C |
+| Extended OCB, one snapshot per open | `lp_ocb_calloc`, `lp_ocb_free` | C1 |
+| Timer pulse in the dispatch loop | `lp_tick` | D6, `evidence/04_loadavg.txt` |
+| System page, CPU time clocks, idle threads | `lp_collect_cpu`, `find_idle_threads` | C6 |
+| `devctl()` on `/proc/<pid>/ctl` | `lp_collect_proc`, `scan_threads` | C2, C9 |
+| Abilities: drop root, keep only process queries | `drop_root` | D1 to D8 |
+| Fault isolation, restart by SLM | `tests/target/linproc_slm.xml` | E1 to E5 |
+
+## Proof
+
+| What | Result | Output |
+|---|---|---|
+| `lp_check` on a real Linux kernel | 18 of 18 | [evidence/lp_check_linux.txt](evidence/lp_check_linux.txt) |
+| `lp_check`, same source, on QNX with LinProc | [[TARGET: n of 18]] | [[TARGET: evidence/lp_check_qnx.txt]] |
+| Unmodified `psutil`, `free` and `uptime` read LinProc's text on Linux | pass | [evidence/02_host_tests.txt](evidence/02_host_tests.txt) |
+| Gate: may a process add files inside `/proc`? | [[TARGET]] | [[TARGET: evidence/01_gate.txt]] |
+| Acceptance tests on QNX | [[TARGET: n passed, n failed]] | [[TARGET: evidence/target_tests.log]] |
+
+`lp_check` has no `#ifdef`: the program that approves the Linux kernel is the one that judges LinProc.
+
+## Safety
+
+- **Read only.** Every attempt to open for writing fails.
+- **No root after start** with `-U`. One ability stays: `PROCMGR_AID_XPROCESS_QUERY`, which reads
+  process information. It cannot change, stop or debug a process.
+- **QNX does not depend on it.** If LinProc dies, its files disappear and QNX's own `/proc` goes on.
+
+## Limits
+
+Read [docs/limits.md](docs/limits.md) before you use this. The short version: eight files and not
+all of Linux, some fields are 0, and it is meant for bringing up and diagnosing Linux code on QNX,
+not for safety functions.
+
+## Why QNX
+
+A normal process may own a path on QNX, so this needs no kernel change. FreeBSD has had the same
+idea since version 4 (`linprocfs`), but there it runs inside the kernel, where a fault is a kernel
+fault. Here it is a process that can be killed and restarted while the machine keeps working.
+
+## How this was built
+
+Written for the QNX Global Hackathon 2026. AI coding assistants were used for code, tests and text.
+[docs/qnx-fixes.md](docs/qnx-fixes.md) lists what the first version got wrong about QNX.
+
+## Licence
+
+[Apache 2.0](LICENSE)

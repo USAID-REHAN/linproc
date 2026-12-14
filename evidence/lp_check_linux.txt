@@ -1,0 +1,19 @@
+PASS meminfo      required keys present, one number each
+PASS meminfo      0 < MemTotal, MemFree and MemAvailable within it
+PASS meminfo      values carry the kB unit
+PASS cpuinfo      processor entries start at 0 and count up
+PASS stat         first line is 'cpu  ' with at least 8 counters
+PASS stat         one cpuN line per processor in cpuinfo
+PASS stat         btime, ctxt, processes and procs_running present
+PASS uptime       two decimals, uptime above zero
+PASS loadavg      three averages, running/total, last pid
+PASS version      starts with 'Linux version '
+PASS stat         byte by byte read gives one complete file
+PASS pid/stat     pid, (comm) and a valid state letter
+PASS pid/stat     at least 44 fields
+PASS pid/stat     parent pid matches getppid()
+PASS pid/status   Name, State and matching Pid
+PASS pid/status   Uid and Gid carry four ids
+PASS pid/status   Threads is at least 1
+PASS pid/cmdline  first NUL separated argument is argv[0]
+18 passed, 0 failed

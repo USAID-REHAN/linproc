@@ -4,11 +4,14 @@
 # sleep, slay, pidin and slm. Usage:
 #   tests/target/run_target_tests.sh <target-ip>        (mkqnximage --getip prints it)
 # Every result line is also appended to evidence/target_tests.log.
+#   LP_SSH_KEY=<file>   private key for root on the target (scripts/qnx.ps1 sets it)
+# Works from Linux and from Git Bash on Windows.
 set -u
 IP=${1:?usage: run_target_tests.sh <target-ip>}
 DIR=/data/linproc
-SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 root@$IP"
-SCP="scp -q -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
+KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}
+SSH="ssh $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 root@$IP"
+SCP="scp -q $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 mkdir -p evidence
 LOG=evidence/target_tests.log
 : > "$LOG"
@@ -25,6 +28,7 @@ echo "== target: $(r uname -a)" | tee -a "$LOG"
 r "mkdir -p $DIR" >/dev/null
 $SCP build/qnx/linproc build/qnx/lp_check build/qnx/memwatch build/qnx/cpuload \
      linux-samples/sysinfo.sh tests/target/linproc_slm.xml "root@$IP:$DIR/" || { echo "cannot copy files to target"; exit 2; }
+r "cd $DIR && chmod 755 linproc lp_check memwatch cpuload sysinfo.sh" >/dev/null   # Windows does not keep the execute bit
 
 # ---- A. baseline: QNX without LinProc -------------------------------------
 stop_all
@@ -41,7 +45,7 @@ t "B4 uptime moves forward ($U1 -> $U2)" awk "BEGIN { exit !($U2 > $U1 + 1.5) }"
 t "B5 QNX's own /proc still works: pidin"            bash -c "$SSH 'pidin info' | grep -qi 'cpu'"
 t "B6 QNX's own /proc still works: /proc/1/cmdline"  bash -c "$SSH 'cat /proc/1/cmdline' | tr '\0' ' ' | grep -q procnto"
 t "B7 QNX's own /proc still works: /proc/boot"       bash -c "$SSH 'ls /proc/boot' | grep -q ."
-t "B8 files are read only"            bash -c "! $SSH 'echo x > /proc/meminfo' 2>/dev/null"
+t "B8 files are read only"            bash -c "! $SSH 'echo x > /proc/meminfo' 2>/dev/null && $SSH 'cat /proc/meminfo' | head -1 | grep -q '^MemTotal:'"
 t "B9 the Linux sample now runs unchanged" bash -c "$SSH '$DIR/memwatch' | grep -Eq '^memory: [0-9]+ MB total'"
 t "B10 the Linux shell one liners run"     bash -c "$SSH 'sh $DIR/sysinfo.sh' | grep -Eq '^cpus: +[1-9]'"
 stop_all; r "cd $DIR && (LINPROC_NO_VMSTATS=1 ./linproc >linproc.out 2>&1 &); sleep 1" >/dev/null
@@ -51,7 +55,7 @@ t "B11 the memory fallback path also reports a total" bash -c "$SSH 'cat /proc/m
 stop_all; start -v -p | tee -a "$LOG"
 r "$DIR/lp_check" | tee -a "$LOG" > evidence/lp_check_qnx.txt
 t "C1 the shared checker passes on QNX"        grep -q ' 0 failed' evidence/lp_check_qnx.txt
-t "C2 /proc/1/stat names procnto"              bash -c "$SSH 'cat /proc/1/stat' | grep -Eq '^1 \(procnto[^)]*\) [RS] '"
+t "C2 /proc/1/stat names procnto"              bash -c "$SSH 'cat /proc/1/stat' | grep -Eq '^1 \(procnto[^)]{0,8}\) [RS] '"
 t "C3 a missing pid gives an error, not data"  bash -c "! $SSH 'cat /proc/999999/stat' 2>/dev/null"
 t "C4 native files under a pid still work"     bash -c "$SSH 'ls /proc/1' | grep -q ctl"
 t "C5 pidin still lists processes with the overlay on" bash -c "$SSH 'pidin' | grep -q linproc"
@@ -64,18 +68,23 @@ r "cp $DIR/cpuload '$DIR/ev il)'; ('$DIR/ev il)' >/dev/null 2>&1 &); sleep 0.3" 
 EVIL=$(r "for d in /proc/[0-9]*; do cat \$d/stat 2>/dev/null; done" | grep 'ev il')
 t "C9 a hostile process name still parses by the last ')' rule" bash -c "echo '$EVIL' | sed 's/.*) //' | grep -Eq '^[RSTZ] [0-9]+ '"
 
-# ---- F. the known limit: a frozen LinProc ------------------------------------
-stop_all; start -v | tee -a "$LOG"
-r "slay -f -s STOP linproc" >/dev/null
-t "F1 frozen LinProc without -p does not block QNX's own /proc" timeout 8 $SSH 'pidin info'
-r "slay -f -s CONT linproc" >/dev/null
-
 # ---- D. least privilege -----------------------------------------------------
 stop_all; start -v -p -U 990:990 | tee -a "$LOG"
 t "D1 LinProc dropped root"                  bash -c "$SSH 'cat $DIR/linproc.out' | grep -q 'ready (uid 990)'"
 t "D2 files still readable after the drop"   bash -c "$SSH 'cat /proc/meminfo' | grep -q MemTotal"
 t "D3 shell redirection still works"         bash -c "$SSH 'cat < /proc/uptime' | grep -Eq '^[0-9]+\.[0-9]+ '"
 t "D4 process files still work"              bash -c "$SSH 'cat /proc/1/status' | grep -q '^Name:'"
+t "D5 memory of another user's process is still reported" bash -c "$SSH 'cat /proc/1/status' | grep '^VmRSS:' | grep -Eq '[1-9][0-9]* kB'"
+t "D6 the load average still sees other processes" bash -c "$SSH 'cat /proc/loadavg' | grep -Eq '/[1-9][0-9]+ [0-9]+$'"
+stop_all; start -v -p -M 400 -U 990:990 | tee -a "$LOG"
+t "D7 with -M 400 another user cannot read process files"  bash -c "! $SSH 'on -u 1000:1000 cat /proc/1/stat' 2>/dev/null | grep -q '^1 ('"
+t "D8 with -M 400 the system files stay open to everyone"  bash -c "$SSH 'on -u 1000:1000 cat /proc/meminfo' | grep -q '^MemTotal:'"
+
+# ---- F. the known limit: a frozen LinProc ------------------------------------
+stop_all; start -v | tee -a "$LOG"
+r "slay -f -s STOP linproc" >/dev/null
+t "F1 frozen LinProc without -p does not block QNX's own /proc" timeout 8 $SSH 'pidin info'
+r "slay -f -s CONT linproc" >/dev/null
 
 # ---- E. failure and recovery -------------------------------------------------
 stop_all; start -v | tee -a "$LOG"

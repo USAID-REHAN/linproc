@@ -125,9 +125,9 @@ size_t lp_fmt_version(char *buf, size_t n, const lp_version_t *v)
 size_t lp_fmt_pid_stat(char *buf, size_t n, const lp_proc_t *p)
 {
     out_t o = begin(buf, n);
-    put(&o, "%d (%s) %c %d %d %d 0 -1 0 0 0 0 0 %llu %llu 0 0 %ld %ld %d 0 %llu %llu %llu "
+    put(&o, "%d (%.*s) %c %d %d %d 0 -1 0 0 0 0 0 %llu %llu 0 0 %ld %ld %d 0 %llu %llu %llu "
             "18446744073709551615 0 0 0 0 0 0 0 0 0 0 0 0 17 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
-        p->pid, p->comm, p->state, p->ppid, p->pgrp, p->sid,
+        p->pid, LP_COMM_MAX, p->comm, p->state, p->ppid, p->pgrp, p->sid,
         (unsigned long long)p->utime, (unsigned long long)p->stime,
         p->priority, p->nice, p->num_threads,
         (unsigned long long)p->starttime,
@@ -148,7 +148,13 @@ static const char *state_name(char s)
 size_t lp_fmt_pid_status(char *buf, size_t n, const lp_proc_t *p)
 {
     out_t o = begin(buf, n);
-    put(&o, "Name:\t%s\n", p->comm);
+    put(&o, "Name:\t");
+    for (int i = 0; i < LP_COMM_MAX && p->comm[i]; i++) {   /* one field per line: escape like Linux */
+        if (p->comm[i] == '\n') put(&o, "\\n");
+        else if (p->comm[i] == '\\') put(&o, "\\\\");
+        else put(&o, "%c", p->comm[i]);
+    }
+    put(&o, "\n");
     put(&o, "Umask:\t%04o\n", p->umask & 0777u);
     put(&o, "State:\t%c (%s)\n", p->state, state_name(p->state));
     put(&o, "Tgid:\t%d\n", p->pid);

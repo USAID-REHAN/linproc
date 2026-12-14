@@ -29,8 +29,6 @@ struct lp_ocb;
 #include "../lp_load.h"
 #include "../lp_path.h"
 
-#define LP_SNAPSHOT_MAX 32768
-
 typedef enum { K_MEMINFO, K_CPUINFO, K_STAT, K_UPTIME, K_LOADAVG, K_VERSION, K_PID_STAT, K_PID_STATUS, K_DIR } lp_kind_t;
 
 typedef struct lp_node { iofunc_attr_t attr; lp_kind_t kind; const char *name; } lp_node_t;
@@ -83,9 +81,13 @@ static IOFUNC_OCB_T *lp_ocb_calloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *node)
     lp_ocb_t *ocb = calloc(1, sizeof *ocb);
     if (!ocb) return NULL;
     if (node->kind == K_DIR) return ocb;
-    ocb->data = malloc(LP_SNAPSHOT_MAX);
+    /* Format in one shared buffer and keep only what was written, so that a client
+     * holding many files open costs a few kilobytes each and not the maximum. */
+    static char text[LP_SNAPSHOT_MAX];
+    ocb->len = render(node->kind, text, sizeof text);
+    ocb->data = malloc(ocb->len + 1);
     if (!ocb->data) { free(ocb); return NULL; }
-    ocb->len = render(node->kind, ocb->data, LP_SNAPSHOT_MAX);
+    memcpy(ocb->data, text, ocb->len + 1);
     return ocb;
 }
 
@@ -126,9 +128,14 @@ static int lp_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
     return _RESMGR_NPARTS(1);
 }
 
+/* LinProc is read only. The answer is EACCES, as for an ordinary Linux user, and not EROFS: the QNX
+ * 7.1 documentation says that open() moves on to the next server after EROFS. A
+ * shell redirection could then create the file in a filesystem further down. */
+static int wants_write(const io_open_t *msg) { return (msg->connect.ioflag & _IO_FLAG_WR) != 0; }
+
 static int lp_file_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *node, void *extra)
 {
-    if (msg->connect.ioflag & _IO_FLAG_WR) return EROFS;      /* LinProc is read only */
+    if (wants_write(msg)) return EACCES;
     return iofunc_open_default(ctp, msg, (void *)node, extra);
 }
 
@@ -138,7 +145,7 @@ static int lp_dir_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *n
     int pid = 0;
     lp_path_kind_t kind = lp_parse_pid_path(msg->connect.path, ctp->info.pid, &pid);
     if (kind == LP_PATH_NONE) return ENOENT;                   /* not ours: procnto answers */
-    if (msg->connect.ioflag & _IO_FLAG_WR) return EROFS;
+    if (wants_write(msg)) return EACCES;
     if (lp_collect_proc(pid, &pending_proc) != 0) return ENOENT;
     lp_node_t *target = kind == LP_PATH_PID_STAT ? &pid_stat_node : &pid_status_node;
     return iofunc_open_default(ctp, msg, (void *)target, extra);
@@ -160,29 +167,62 @@ static void init_node(lp_node_t *node, mode_t mode)
     node->attr.mount = &mountpoint;
 }
 
+/* Once root is gone, LinProc keeps one ability: reading the process information of
+ * other users. Without it procnto hides every process on images built with
+ * --secure-procfs, which is the mkqnximage default, and <pid> files and the load
+ * average would be empty. It gives no right to change, stop or debug anything. */
+static int drop_root(const char *ids)
+{
+    int rc = procmgr_ability(0, PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_XPROCESS_QUERY, PROCMGR_AID_EOL);
+    if (rc != EOK) {
+        fprintf(stderr, "linproc: cannot keep the process query ability: %s\n", strerror(rc));
+        return -1;
+    }
+    if (set_ids_from_arg(ids) != 0) {
+        fprintf(stderr, "linproc: cannot switch to %s: %s\n", ids, strerror(errno));
+        return -1;
+    }
+    return 0;
+}
+
 static void usage(void)
 {
-    fprintf(stderr, "usage: linproc [-m mountpoint] [-p] [-U uid:gid] [-r release] [-v]\n"
+    fprintf(stderr, "usage: linproc [-m mountpoint] [-p] [-M mode] [-n] [-U uid:gid] [-r release] [-v]\n"
                     "  -m  where the files appear (default /proc)\n"
                     "  -p  also serve <pid>/stat and <pid>/status (overlays the mount point)\n"
+                    "  -M  permissions of the <pid> files in octal (default 444, as on Linux).\n"
+                    "      QNX images hide processes from other users by default; use 400 to keep that\n"
+                    "  -n  no sampling between requests; loadavg then reports averages of 0\n"
                     "  -U  drop root after attaching, e.g. -U 990:990\n"
-                    "  -r  Linux release string reported in version (default 5.15.0-linproc)\n");
+                    "  -r  Linux release string reported in version (default 5.15.0-linproc)\n"
+                    "  -v  say what is served\n");
 }
 
 int main(int argc, char **argv)
 {
     const char *mount = "/proc", *ids = NULL;
-    int per_process = 0, opt;
-    while ((opt = getopt(argc, argv, "m:pU:r:v")) != -1) {
+    int per_process = 0, sampling = 1, opt;
+    mode_t pid_mode = 0444;
+    char *end;
+    while ((opt = getopt(argc, argv, "m:pM:nU:r:v")) != -1) {
         switch (opt) {
         case 'm': mount = optarg; break;
         case 'p': per_process = 1; break;
+        case 'M':
+            pid_mode = (mode_t)strtoul(optarg, &end, 8);
+            if (end == optarg || *end || (pid_mode & ~0444)) { fprintf(stderr, "linproc: -M takes read bits only, such as 444 or 400\n"); return EXIT_FAILURE; }
+            break;
+        case 'n': sampling = 0; break;
         case 'U': ids = optarg; break;
         case 'r': release = optarg; break;
         case 'v': verbose = 1; break;
         default: usage(); return EXIT_FAILURE;
         }
     }
+
+    char note[512];
+    lp_collect_init(note, sizeof note);
+    if (verbose) printf("linproc: %s\n", note);
 
     dispatch_t *dpp = dispatch_create();
     if (!dpp) { perror("linproc: dispatch_create"); return EXIT_FAILURE; }
@@ -194,6 +234,7 @@ int main(int argc, char **argv)
 
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &file_connect, _RESMGR_IO_NFUNCS, &io_funcs);
     io_funcs.read = lp_read;
+    io_funcs.read64 = lp_read;                  /* the 8.0 sample handler sets both */
     dir_connect = file_connect;
     file_connect.open = lp_file_open;
     dir_connect.open = lp_dir_open;
@@ -211,8 +252,8 @@ int main(int argc, char **argv)
         if (verbose) printf("linproc: serving %s\n", path);
     }
     if (per_process) {
-        init_node(&pid_stat_node, S_IFREG | 0444);
-        init_node(&pid_status_node, S_IFREG | 0444);
+        init_node(&pid_stat_node, S_IFREG | pid_mode);
+        init_node(&pid_status_node, S_IFREG | pid_mode);
         init_node(&dir_node, S_IFDIR | 0555);
         if (resmgr_attach(dpp, &rattr, mount, _FTYPE_ANY, _RESMGR_FLAG_DIR | _RESMGR_FLAG_BEFORE,
                           &dir_connect, &io_funcs, &dir_node) == -1) {
@@ -223,23 +264,22 @@ int main(int argc, char **argv)
     }
 
     /* Load average: a kernel timer sends this process a pulse every 5 seconds. */
-    int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, lp_tick, NULL);
-    int coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
-    if (code == -1 || coid == -1) { perror("linproc: pulse setup"); return EXIT_FAILURE; }
-    struct sigevent ev;
-    SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, code, 0);
-    timer_t timer;
-    struct itimerspec every = { .it_value = { LP_LOAD_PERIOD_S, 0 }, .it_interval = { LP_LOAD_PERIOD_S, 0 } };
-    if (timer_create(CLOCK_MONOTONIC, &ev, &timer) == -1 || timer_settime(timer, 0, &every, NULL) == -1) {
-        perror("linproc: timer");
-        return EXIT_FAILURE;
+    if (sampling) {
+        int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, lp_tick, NULL);
+        int coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+        if (code == -1 || coid == -1) { perror("linproc: pulse setup"); return EXIT_FAILURE; }
+        struct sigevent ev;
+        SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, code, 0);
+        timer_t timer;
+        struct itimerspec every = { .it_value = { LP_LOAD_PERIOD_S, 0 }, .it_interval = { LP_LOAD_PERIOD_S, 0 } };
+        if (timer_create(CLOCK_MONOTONIC, &ev, &timer) == -1 || timer_settime(timer, 0, &every, NULL) == -1) {
+            perror("linproc: timer");
+            return EXIT_FAILURE;
+        }
     }
 
     /* All names are attached, so root is no longer needed. */
-    if (ids && set_ids_from_arg(ids) != 0) {
-        fprintf(stderr, "linproc: cannot switch to %s: %s\n", ids, strerror(errno));
-        return EXIT_FAILURE;
-    }
+    if (ids && drop_root(ids) != 0) return EXIT_FAILURE;
     if (verbose) { printf("linproc: ready (uid %d)\n", (int)getuid()); fflush(stdout); }
 
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);

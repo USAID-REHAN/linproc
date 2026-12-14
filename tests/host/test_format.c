@@ -65,6 +65,28 @@ int main(void)
     lp_fmt_pid_stat(b, sizeof b, &evil);
     EXPECT(strrchr(b, ')')[2] == 'R');
 
+    /* Linux shows at most 15 characters of a process name, in both files. QNX
+     * names can be longer, starting with the kernel's own procnto-smp-instr. */
+    lp_proc_t longname = p;
+    snprintf(longname.comm, sizeof longname.comm, "%s", "procnto-smp-instr");
+    lp_fmt_pid_stat(b, sizeof b, &longname);
+    EXPECT(strncmp(b, "456 (procnto-smp-ins) R ", 24) == 0);
+    lp_fmt_pid_status(b, sizeof b, &longname);
+    EXPECT(strncmp(b, "Name:\tprocnto-smp-ins\n", 22) == 0);
+
+    /* status has one field per line, so Linux escapes a newline in the name. */
+    lp_proc_t newline = p; strcpy(newline.comm, "a\nUid:\t0\\");
+    lp_fmt_pid_status(b, sizeof b, &newline);
+    EXPECT(strncmp(b, "Name:\ta\\nUid:\t0\\\\\n", 18) == 0);
+
+    /* 64 CPUs with long flag lists must fit in one snapshot. */
+    static char big[LP_SNAPSHOT_MAX];
+    lp_cpu_t c = { .ncpu = LP_MAX_CPU, .vendor = "GenuineIntel", .mhz = 2600.0 };
+    memset(c.model_name, 'x', sizeof c.model_name - 1);
+    memset(c.flags, 'f', sizeof c.flags - 1);
+    size_t len = lp_fmt_cpuinfo(big, sizeof big, &c);
+    EXPECT(len < sizeof big - 1 && strcmp(big + len - 2, "\n\n") == 0 && strstr(big, "processor\t: 63\n") != NULL);
+
     printf(fails ? "%d FAILED\n" : "all format tests passed\n", fails);
     return fails != 0;
 }
