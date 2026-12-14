@@ -38,6 +38,6 @@ programs expect it. `-M 400` limits the two process files to root. Command lines
 - `cpuinfo` and `stat` describe at most 64 CPUs.
 - `<pid>` directories do not list `stat` and `status`. They open by name, but `ls` does not show them.
 
-- Process 1 shows 12 kB of memory. That is what QNX reports for the process manager itself.
+- Process 1 always shows as sleeping, because its threads are not counted. It shows 12 kB of memory. That is what QNX reports for the process manager itself.
 - `loadavg` counts threads. The threads of process 1, the QNX kernel's own, are left out.
 - Tested on x86_64 in VMware only. The Arm build and real boards have not been tried.
