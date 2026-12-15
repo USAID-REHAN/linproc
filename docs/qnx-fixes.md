@@ -58,6 +58,7 @@ They ran the tests in VirtualBox with 2 CPUs. Tests B9 and C1 failed, and C6 fro
 | 20 | The target froze in C6, with both CPUs busy | Not LinProc: the same loops freeze QNX in VirtualBox with 2 CPUs when LinProc is not running. On Windows with Hyper-V active, 1 CPU works and so does VMware | Test A3 checks the machine before LinProc starts, stops and says so. No command in the tests can wait for ever |
 | 21 | They suspected that looking at every thread is slow on a busy system | They were right, although it did not cause the freeze. After each of over a hundred round trips to the kernel LinProc went to the back of the queue. With four loops on two CPUs, 10 reads of `stat` took 12 seconds | LinProc collects one priority step above its client. The same reads now take 3 seconds. Test C10 |
 | 22 | `C:/Program: cannot execute` in B9 and C1 | Git Bash rewrites `/data/...` when it starts a Windows `ssh.exe` | The scripts switch that off |
+| 23 | Not from the tester: our tests on GitHub failed on AMD machines only | AMD pads the processor name with spaces on the right. Linux removes them, LinProc did not | `lp_cpu_brand()` trims both ends. `tests/host/test_cpuid.c` checks it with fixed names on any machine |
 
 Removing the thread count from `stat` was tried and dropped: `procs_running` would be wrong, and the
 freeze stayed. While checking their report we also found that `qnx.ps1 boot` gave up after three

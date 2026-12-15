@@ -25,11 +25,27 @@ static int field(const char *key, char *out, size_t n)
     return -1;
 }
 
+/* The brand string is padded with spaces on either side, or not padded at all. */
+static int brand(const char *raw, const char *want)
+{
+    char in[48] = {0}, out[64];
+    memcpy(in, raw, strlen(raw));
+    lp_cpu_brand(out, sizeof out, in);
+    if (strcmp(out, want) == 0) return 0;
+    printf("FAIL brand: got '%s' want '%s'\n", out, want);
+    return 1;
+}
+
 int main(void)
 {
     lp_cpu_t c = {0};
     static char want[8192], hay[8200];
     int fails = 0;
+    fails += brand("AMD EPYC 7763 64-Core Processor                ", "AMD EPYC 7763 64-Core Processor");
+    fails += brand("       Intel(R) Xeon(R) CPU E5-2670 0 @ 2.60GHz", "Intel(R) Xeon(R) CPU E5-2670 0 @ 2.60GHz");
+    fails += brand("123456789012345678901234567890123456789012345678", "123456789012345678901234567890123456789012345678");
+    fails += brand("    ", "");
+    if (fails) return 1;
     if (lp_cpu_from_cpuid(&c) != 0) { printf("skip: not an x86 host\n"); return 0; }
 #define CMP_STR(key, got) if (field(key, want, sizeof want) == 0 && strcmp(want, got) != 0) { fails++; printf("FAIL %s: got '%s' want '%s'\n", key, got, want); }
 #define CMP_INT(key, got) if (field(key, want, sizeof want) == 0 && atoi(want) != (got)) { fails++; printf("FAIL %s: got %d want %s\n", key, got, want); }

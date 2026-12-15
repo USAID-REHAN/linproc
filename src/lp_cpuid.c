@@ -2,6 +2,18 @@
 #include <string.h>
 #include <stdio.h>
 
+void lp_cpu_brand(char *out, size_t n, const char raw[48])
+{
+    char s[49];
+    memcpy(s, raw, 48);
+    s[48] = '\0';
+    const char *p = s;
+    while (*p == ' ') p++;
+    size_t len = strlen(p);
+    while (len && p[len - 1] == ' ') len--;
+    snprintf(out, n, "%.*s", (int)len, p);
+}
+
 #if defined(__x86_64__) || defined(__i386__)
 #include <cpuid.h>
 
@@ -42,12 +54,7 @@ int lp_cpu_from_cpuid(lp_cpu_t *c)
         unsigned regs[12];
         for (unsigned i = 0; i < 3; i++)
             __get_cpuid(0x80000002u + i, &regs[i * 4], &regs[i * 4 + 1], &regs[i * 4 + 2], &regs[i * 4 + 3]);
-        char brand[49];
-        memcpy(brand, regs, 48);
-        brand[48] = '\0';
-        const char *s = brand;
-        while (*s == ' ') s++;               /* Intel pads the brand string on the left */
-        snprintf(c->model_name, sizeof c->model_name, "%s", s);
+        lp_cpu_brand(c->model_name, sizeof c->model_name, (const char *)regs);
     } else {
         snprintf(c->model_name, sizeof c->model_name, "%s family %d model %d", c->vendor, c->family, c->model);
     }
