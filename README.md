@@ -41,7 +41,7 @@ learning how its software behaves on QNX. LinProc gives them back on the first d
 
 ## Build and run
 
-### Windows, with VMware Workstation
+### Windows with VMware Workstation
 
 Install QNX SDP 8.0 for Windows with QNX Software Center, and Git for Windows. Then:
 
@@ -71,7 +71,7 @@ tests/target/run_demo.sh $IP
 
 ### Troubleshooting
 
-| What you see | Why, and what to do |
+| What you see | Why and what to do |
 |---|---|
 | Test A3 fails and the target stops answering | The virtual machine freezes when its CPUs are busy. LinProc is not running at that point. Seen in VirtualBox with 2 CPUs on Windows with Hyper-V active. Build the image with `--cpu=1`, or use VMware |
 | `boot` waits for minutes | With Hyper-V active, VMware needs 5 to 8 minutes to load the image. `boot` waits up to 15 |
