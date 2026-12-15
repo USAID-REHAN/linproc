@@ -38,7 +38,7 @@ The load average uses the Linux formula. With \\( n \\) runnable threads, counte
 
 $$ L_{new} = L_{old} \cdot e^{-5/60} + n \cdot (1 - e^{-5/60}) $$
 
-Two busy loops for one minute should give \\( 2(1 - e^{-1}) \approx 1.26 \\). We measured 1.18 on QNX.
+Two busy loops for one minute should give \\( 2(1 - e^{-1}) \approx 1.26 \\). We measured 1.40 on QNX.
 
 On QNX all this is an ordinary process. It needs no kernel change, and when we kill it the rest of the system goes on. FreeBSD solved the same problem with code inside its kernel.
 

@@ -14,7 +14,7 @@ linproc: ready (uid 0)
 PASS B1 meminfo starts with MemTotal
 PASS B2 stat starts with the cpu line
 PASS B3 version looks like Linux
-PASS B4 uptime moves forward (1145.34 -> 1147.65)
+PASS B4 uptime moves forward (24.91 -> 27.21)
 PASS B5 QNX's own /proc still works: pidin
 PASS B6 QNX's own /proc still works: /proc/1/cmdline
 PASS B7 QNX's own /proc still works: /proc/boot
@@ -59,11 +59,11 @@ PASS C3 a missing pid gives an error, not data
 PASS C4 native files under a pid still work
 PASS C5 pidin still lists processes with the overlay on
 PASS C5b cpuinfo lists the 2 CPUs that pidin reports
-PASS C6 cpuload runs unchanged: busiest of 2 CPUs is 2% on an idle system, 100% with a loop per CPU
+PASS C6 cpuload runs unchanged: busiest of 2 CPUs is 4% on an idle system, 100% with a loop per CPU
 PASS C7 eight readers at once, no errors
 PASS C8 processes that exit while being read do not break LinProc
 PASS C9 a hostile process name still parses by the last ')' rule
-PASS C10 with two busy loops per CPU, 10 reads take 3 s (QNX's own /proc/vm/stats: 2 s)
+PASS C10 with two busy loops per CPU, 10 reads take 2 s (QNX's own /proc/vm/stats: 3 s)
 linproc: idle threads of process 1 (found at priority 0): 1 2
 linproc: serving /proc/meminfo
 linproc: serving /proc/cpuinfo
@@ -119,5 +119,5 @@ PASS E1 after LinProc is killed, QNX keeps running
 PASS E2 after LinProc is killed, its files are gone
 PASS E3 after LinProc is killed, QNX's /proc is intact
 PASS E4 SLM starts LinProc
-PASS E5 SLM restarted LinProc after a crash (process 19922968 -> 20078616), files back in about 534 ms (includes ssh round trips)
+PASS E5 SLM restarted LinProc after a crash (process 9830424 -> 9986072), files back in about 515 ms (includes ssh round trips)
 == 45 passed, 0 failed
