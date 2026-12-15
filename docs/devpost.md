@@ -114,7 +114,7 @@ LinProc runs on QNX 8.0. It is a native QNX process written in C.
 - SLM: restarts LinProc after a crash. See tests/target/linproc_slm.xml. Video 1:38.
 - mkqnximage: builds the QNX 8.0 virtual machine that the tests run on. See scripts/qnx.ps1.
 
-Proof on QNX 8.0: evidence/target_tests.log (45 passed, 0 failed, with the output of uname -a in its first line). The video shows a Linux program failing on QNX at 0:03 and the same program working at 0:38.
+Proof on QNX 8.0: evidence/target_tests.log (45 passed, 0 failed, with the output of uname -a in its first line). The video shows a Linux program failing on QNX at 0:03 and the same program working at 0:42.
 
 ## AI tools
 
