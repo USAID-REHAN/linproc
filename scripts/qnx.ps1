@@ -72,13 +72,22 @@ function Get-TargetIp {
         if ($line) {
             $mac = $line.Matches[0].Groups[2].Value
             $blocks = [regex]::Matches((Get-Content -Raw $leases), '(?s)lease\s+(\S+)\s*\{(.*?)\}')
-            $mine = $blocks | Where-Object { $_.Groups[2].Value -match [regex]::Escape($mac) } | Select-Object -Last 1
-            if ($mine) { return $mine.Groups[1].Value }
+            # The newest lease wins. One that has run out belongs to an earlier start of the machine.
+            $mine = $blocks | Where-Object { $_.Groups[2].Value -match [regex]::Escape($mac) } | ForEach-Object {
+                if ($_.Groups[2].Value -match 'ends\s+\d\s+([\d/]+ [\d:]+)') {
+                    [pscustomobject]@{ Ip = $_.Groups[1].Value; Ends = [datetime]::ParseExact($Matches[1], 'yyyy/MM/dd HH:mm:ss', [cultureinfo]::InvariantCulture) }
+                }
+            } | Sort-Object Ends | Select-Object -Last 1
+            if ($mine -and $mine.Ends -gt [datetime]::UtcNow) { return $mine.Ip }
         }
     }
     $found = Invoke-Mkqnximage @('--getip') | Select-String -Pattern '\b\d{1,3}(\.\d{1,3}){3}\b' | Select-Object -Last 1
     if ($found) { return $found.Matches[0].Value }
     throw 'Cannot find the address of the target. Log in on its console (root / root), run ifconfig, and pass -Ip.'
+}
+function Test-Ssh([string]$Address) {
+    $tcp = New-Object Net.Sockets.TcpClient
+    try { return $tcp.ConnectAsync($Address, 22).Wait(3000) } catch { return $false } finally { $tcp.Close() }
 }
 # The scripts run in the project folder, so a relative key path avoids all quoting trouble.
 function Invoke-OnTarget([string]$Script) {
@@ -128,13 +137,20 @@ function Invoke-Boot {
         [IO.File]::WriteAllText($vmx, $text)
     }
     if (-not ((& $vmrun list) -match [regex]::Escape($vmx))) { Invoke-Checked 'Starting the virtual machine' { & $vmrun start $vmx nogui } }
-    # The address appears some seconds after the machine starts.
-    for ($try = 1; ; $try++) {
-        try { $script:Ip = Get-TargetIp; break } catch { if ($try -ge 20) { throw }; Start-Sleep -Seconds 3 }
+    # Usually seconds. With Hyper-V active VMware loads the image very slowly: 5 to 8 minutes were seen.
+    'Waiting for QNX to start. If Hyper-V is active on this PC this can take up to ten minutes.'
+    $given = $Ip
+    $giveUp = (Get-Date).AddMinutes(15)
+    while ($true) {
+        try { $address = Get-TargetIp } catch { $address = $null }
+        if ($address -and (Test-Ssh $address)) { break }
+        if ((Get-Date) -gt $giveUp) { throw "QNX did not answer on ssh within 15 minutes (last address: $address). Open $vmx in VMware to see its screen." }
+        Start-Sleep -Seconds 5
     }
+    if (-not $given) { $script:Ip = $address }
     Invoke-OnTarget 'bash tests/target/wait_and_record.sh'
     if ($LASTEXITCODE -ne 0) { throw 'The virtual machine started, but ssh to it does not work.' }
-    "QNX is running at $Ip"
+    "QNX is running at $address"
 }
 function Invoke-Gate {
     Invoke-OnTarget 'bash tests/target/run_gate.sh'

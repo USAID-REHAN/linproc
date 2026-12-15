@@ -47,7 +47,7 @@ system goes on (tests E1 to E3). FreeBSD solved the same problem with code insid
 - The same checker, from the same source, passes 18 of 18 checks on a real Linux kernel and
   18 of 18 on QNX with LinProc.
 - `psutil`, `free` and `uptime` read LinProc's text on Linux, unmodified, and report the right values.
-- Acceptance tests on QNX: 42 passed, 0 failed.
+- Acceptance tests on QNX: 45 passed, 0 failed, in VMware and again in VirtualBox.
 - After a kill, SLM brings the files back in about half a second, test overhead included.
 
 ## Challenges
@@ -55,11 +55,17 @@ system goes on (tests E1 to E3). FreeBSD solved the same problem with code insid
 The first version was written from the documentation. Reading it again found six wrong or untested
 assumptions before the code ran once. The worst: QNX images hide processes from non root users by
 default, so LinProc would have gone blind the moment it gave up root. The full list is in
-`docs/qnx-fixes.md`. 
+`docs/qnx-fixes.md`.
 
 Then the first run on QNX passed 38 of 40 tests, and the numbers still were not right. An idle system
 showed a load average that crept up to 1. LinProc was counting the kernel threads that were busy
 answering LinProc or the clock. No test had looked for that, so now one does.
+
+A second tester then ran it on another PC, and QNX froze under load. We found that the virtual
+machine was at fault: it froze without LinProc too. But their suspicion led to a real weakness. On an
+overloaded system, LinProc queued again for the CPU after every small question to the kernel, and
+10 reads of `/proc/stat` took 12 seconds. Now it collects one priority step above the program
+that asked, and the same reads take 3 seconds, as long as a file of QNX itself.
 
 ## Limits
 
@@ -72,7 +78,7 @@ below `/proc`, so the overlay is off by default. `docs/limits.md` has all of the
 
 ## Built with
 
-C, qcc, QNX SDP 8.0, VMware, bash, PowerShell, Python, Docker. AI coding
+C, qcc, QNX SDP 8.0, VMware, VirtualBox, bash, PowerShell, Python, Docker. AI coding
 assistants were used.
 
 # Before you press submit

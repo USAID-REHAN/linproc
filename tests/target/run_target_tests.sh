@@ -7,10 +7,11 @@
 #   LP_SSH_KEY=<file>   private key for root on the target (scripts/qnx.ps1 sets it)
 # Works from Linux and from Git Bash on Windows.
 set -u
+export MSYS_NO_PATHCONV=1    # or Git Bash turns /data/... into C:/Program Files/Git/data/... for a Windows ssh
 IP=${1:?usage: run_target_tests.sh <target-ip>}
 DIR=/data/linproc
 KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}
-SSH="ssh $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes root@$IP"
+SSH="timeout 120 ssh $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes root@$IP"
 SCP="scp -q $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes"
 mkdir -p evidence
 LOG=evidence/target_tests.log
@@ -46,6 +47,16 @@ stop_all
 t "A1 without LinProc, /proc/meminfo does not exist" fails "cat /proc/meminfo"
 t "A2 without LinProc, the Linux sample fails"        fails "$DIR/memwatch"
 
+# Some virtual machines freeze when every CPU is busy, with or without LinProc: VirtualBox on a
+# Windows host where Hyper-V is active does. Find out now, or the load tests would blame LinProc.
+NCPU=$(r "pidin info" | grep -c '^Processor[0-9]')
+OUT=$(timeout 40 $SSH "i=0; p=; while [ \$i -lt $NCPU ]; do (while :; do :; done) & p=\"\$p \$!\"; i=\$((i+1)); done; sleep 3; kill \$p; echo AWAKE" 2>&1)
+if [ "$NCPU" -gt 0 ] && shows "$OUT" '^AWAKE'; then ok "A3 without LinProc, the target keeps running with a busy loop on each of its $NCPU CPUs"; else
+    bad "A3 without LinProc, the target froze with a busy loop on each of its $NCPU CPUs"
+    echo "== stopped: LinProc was not running, so this is the virtual machine. See Troubleshooting in README.md" | tee -a "$LOG"
+    exit 3
+fi
+
 # ---- B. system files -------------------------------------------------------
 start -v | tee -a "$LOG"
 t "B1 meminfo starts with MemTotal"   bash -c "$SSH 'cat /proc/meminfo' | head -1 | grep -Eq '^MemTotal: +[0-9]+ kB$'"
@@ -74,7 +85,7 @@ t "C3 a missing pid gives an error, not data"  fails "cat /proc/999999/stat"
 t "C4 native files under a pid still work"     bash -c "$SSH 'ls /proc/1' | grep -q ctl"
 t "C5 pidin still lists processes with the overlay on" bash -c "$SSH 'pidin' | grep -q linproc"
 # Wrong idle threads show up as 100% on an idle machine, or as 0% on a busy one.
-NCPU=$(r "cat /proc/cpuinfo" | grep -c '^processor')
+t "C5b cpuinfo lists the $NCPU CPUs that pidin reports" test "$(r "cat /proc/cpuinfo" | grep -c '^processor')" = "$NCPU"
 busiest() { printf '%s\n' "$1" | awk '/^cpu[0-9]+ +[0-9.]+% busy$/ { v = $2 + 0; n++; if (v > 100) exit; if (v > max) max = v } END { if (n < 1 || v > 100) print -1; else print max }'; }
 sleep 2
 IDLE=$(busiest "$(r "$DIR/cpuload")")
@@ -87,7 +98,12 @@ OUT=$(r 'n=0; while [ $n -lt 200 ]; do (sleep 0 &) ; for d in /proc/[0-9]*; do c
 t "C8 processes that exit while being read do not break LinProc" bash -c "echo '$OUT' | grep -q ALIVE && $SSH 'cat /proc/meminfo' | grep -q MemTotal"
 EVIL=$(r "cp $DIR/cpuload '$DIR/ev il)'; '$DIR/ev il)' >/dev/null 2>&1 & p=\$!; sleep 0.3; cat /proc/\$p/stat; wait" | grep 'ev il')
 t "C9 a hostile process name still parses by the last ')' rule" bash -c "echo '$EVIL' | sed 's/.*) //' | grep -Eq '^[RSTZ] [0-9]+ '"
-
+# A round trip to the kernel puts the caller at the back of the queue. LinProc makes over a hundred
+# of them for one open of stat, so on an overloaded system it must not queue again for each.
+load_reads() { r "i=0; p=; while [ \$i -lt $((2 * NCPU)) ]; do (while :; do :; done) & p=\"\$p \$!\"; i=\$((i+1)); done; sleep 1; a=\$(date +%s); n=0; while [ \$n -lt 10 ]; do read x < $1; n=\$((n+1)); done; b=\$(date +%s); kill \$p; echo took \$((b-a))" | sed -n 's/^took //p'; }
+NATIVE=$(load_reads /proc/vm/stats); OURS=$(load_reads /proc/stat)
+t "C10 with two busy loops per CPU, 10 reads take ${OURS:-?} s (QNX's own /proc/vm/stats: ${NATIVE:-?} s)" \
+    awk "BEGIN { exit !(\"$OURS\" != \"\" && \"$NATIVE\" != \"\" && ${OURS:-99} <= 2 * ${NATIVE:-0} + 1) }"
 fi
 # ---- D. least privilege -----------------------------------------------------
 stop_all; start -v $P -U 990:990 | tee -a "$LOG"
@@ -99,8 +115,12 @@ t "D3 shell redirection still works"         bash -c "$SSH 'cat < /proc/uptime' 
 t "D6 the load average still sees other processes" bash -c "$SSH 'cat /proc/loadavg' | grep -Eq '/[1-9][0-9]+ [0-9]+$'"
 t "D6b the memory numbers still come from /proc/vm/stats"  bash -c "$SSH 'cat $DIR/linproc.out' | grep -q 'memory numbers come from /proc/vm/stats'"
 # LinProc must not count the kernel thread that answers its own questions: that alone would
-# bring an idle system to 1.00 (0.39 after the 30 seconds that this waits).
-sleep 30; L0=$(r "cat /proc/loadavg" | cut -d' ' -f1)
+# bring an idle system to 1.00 (0.39 after 30 seconds, and rising). A system that has just started
+# still has work of its own, which fades, so look up to three times.
+for i in 1 2 3; do
+    sleep 30; L0=$(r "cat /proc/loadavg" | cut -d' ' -f1)
+    awk "BEGIN { exit !(\"$L0\" != \"\" && ${L0:-1} < 0.1) }" && break
+done
 t "D6d an idle system has a load average near 0 (${L0:-none})" awk "BEGIN { exit !(\"$L0\" != \"\" && ${L0:-1} < 0.1) }"
 # The average only moves when the 5 second timer pulse arrives and sees the two loops.
 OUT=$(r "cat /proc/loadavg; (while :; do :; done) & a=\$!; (while :; do :; done) & b=\$!; sleep 12; cat /proc/loadavg; kill \$a \$b")
@@ -109,7 +129,7 @@ t "D6c the load average rises while two loops run (${L1:-none} -> ${L2:-none})" 
 if [ -n "$P" ]; then
 OPEN=$(r "on -u 1000:1000 cat /proc/1/stat")
 stop_all; start -v -p -M 400 -U 990:990 | tee -a "$LOG"
-SHUT=$(r "on -u 1000:1000 cat /proc/1/stat; echo DONE")
+SHUT=$(r "on -u 1000:1000 cat /proc/1/stat 2>&1; echo DONE")
 d7() { shows "$OPEN" '^1 \(' && shows "$SHUT" '^DONE' && ! shows "$SHUT" '^1 \('; }
 t "D7 another user can read process files, and cannot with -M 400" d7
 t "D8 with -M 400 the system files stay open to everyone"  bash -c "$SSH 'on -u 1000:1000 cat /proc/meminfo' | grep -q '^MemTotal:'"

@@ -2,6 +2,7 @@
 # Waits until the target answers on ssh, then saves what it is into
 # evidence/00_environment.txt. Usage: wait_and_record.sh <target-ip>
 set -u
+export MSYS_NO_PATHCONV=1    # or Git Bash turns /data/... into C:/Program Files/Git/data/... for a Windows ssh
 IP=${1:?usage: wait_and_record.sh <target-ip>}
 KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}
 OPT="$KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=3 -o BatchMode=yes"

@@ -2,6 +2,7 @@
 # The gate: can an ordinary QNX process add files inside /proc? Runs gate_spike on the
 # target and saves everything it prints. Usage: tests/target/run_gate.sh <target-ip>
 set -u
+export MSYS_NO_PATHCONV=1    # or Git Bash turns /data/... into C:/Program Files/Git/data/... for a Windows ssh
 IP=${1:?usage: run_gate.sh <target-ip>}
 KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}
 OPT="$KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 -o BatchMode=yes"

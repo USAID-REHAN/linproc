@@ -2,7 +2,7 @@
 
 **Linux style `/proc` files for QNX 8.0, so Linux programs that read them run unchanged.**
 
-**Status:** built with `qcc` and running on QNX 8.0 (x86_64). All 42 acceptance tests pass on the
+**Status:** built with `qcc` and running on QNX 8.0 (x86_64). All 45 acceptance tests pass on the
 target, and the recorded outputs are in [evidence/](evidence/).
 
 Linux programs learn about the system by reading files: `/proc/meminfo` for memory, `/proc/stat`
@@ -23,7 +23,7 @@ memory: 1023 MB total, 845 MB available, 17.4% used
 | | |
 |---|---|
 | QNX version | QNX SDP 8.0 (QNX Everywhere licence) |
-| Target | x86_64 virtual machine built with `mkqnximage`. Tested in VMware Workstation 17 on Windows. The QEMU steps for Ubuntu follow the QNX documentation and have not been run |
+| Target | x86_64 virtual machine built with `mkqnximage`. Tested in VMware Workstation 17 (2 CPUs) and in VirtualBox 7.2 (1 CPU) on Windows. The QEMU steps for Ubuntu follow the QNX documentation and have not been run |
 | Toolchain | `qcc -Vgcc_ntox86_64` (gcc 12 backend) |
 | Category | Developer Tooling & Host Tools |
 
@@ -56,6 +56,19 @@ tests/target/run_gate.sh $IP
 tests/target/run_target_tests.sh $IP
 tests/target/run_demo.sh $IP
 ```
+
+### Troubleshooting
+
+| What you see | Why, and what to do |
+|---|---|
+| Test A3 fails and the target stops answering | The virtual machine freezes when its CPUs are busy. LinProc is not running at that point. Seen in VirtualBox with 2 CPUs on Windows with Hyper-V active. Build the image with `--cpu=1`, or use VMware |
+| `boot` waits for minutes | With Hyper-V active, VMware needs 5 to 8 minutes to load the image. `boot` waits up to 15 |
+| `C:/Program: cannot execute` | Git Bash rewrote a path on the target for a Windows `ssh.exe`. The scripts switch that off. In your own commands, set `MSYS_NO_PATHCONV=1` |
+| `Corrupted MAC on input` | The `ssh.exe` that comes with Windows does this with the QNX server. Use the one from Git for Windows, as the scripts do, or add `-o MACs=hmac-sha2-512` |
+
+For VirtualBox, its host only network has no DHCP, so give the image an address:
+`mkqnximage --type=vbox --arch=x86_64 --cpu=1 --ip=192.168.56.101 --ssh-ident=<your key>.pub --run=-h`.
+Then run the scripts in `tests/target/` with that address, as for QEMU.
 
 ### By hand, on the target
 
@@ -133,8 +146,10 @@ consistent file, as on Linux.
 | `lp_check`, same source, on QNX with LinProc | 18 of 18 | [evidence/lp_check_qnx.txt](evidence/lp_check_qnx.txt) |
 | Unmodified `psutil`, `free` and `uptime` read LinProc's text on Linux | pass | [evidence/02_host_tests.txt](evidence/02_host_tests.txt) |
 | Gate: may a process add files inside `/proc`? | yes, all three gates pass | [evidence/01_gate.txt](evidence/01_gate.txt) |
-| Acceptance tests on QNX | 42 passed, 0 failed | [evidence/target_tests.log](evidence/target_tests.log) |
-| Load average after 60 s of two busy loops | 1.29 (theory: 1.26), and 0.00 on an idle system | [evidence/04_loadavg.txt](evidence/04_loadavg.txt) |
+| Acceptance tests on QNX | 45 passed, 0 failed | [evidence/target_tests.log](evidence/target_tests.log) |
+| The same tests in VirtualBox with 1 CPU | 45 passed, 0 failed | [evidence/virtualbox_tests.log](evidence/virtualbox_tests.log) |
+| 10 reads of `stat` with two busy loops per CPU | 3 s, the same as QNX's own `/proc/vm/stats` | test C10 |
+| Load average after 60 s of two busy loops | 1.18 (theory: 1.26), and 0.00 on an idle system | [evidence/04_loadavg.txt](evidence/04_loadavg.txt) |
 | The numbers beside those of QNX's own tools | agree | [evidence/03_sanity.txt](evidence/03_sanity.txt) |
 
 `lp_check` has no `#ifdef`: the program that approves the Linux kernel is the one that judges LinProc.

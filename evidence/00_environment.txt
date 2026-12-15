@@ -1,17 +1,15 @@
 == toolchain
-cc: targets available in D:/qnx800/host/win64/x86_64/etc/qcc:
-	12.2.0,gcc_ntoaarch64le
-	12.2.0,gcc_ntoaarch64le_cxx
-	12.2.0,gcc_ntoaarch64le_gpp
-	12.2.0,gcc_ntox86_64	(default)
-	12.2.0,gcc_ntox86_64_cxx
-	12.2.0,gcc_ntox86_64_gpp
+tests/target/wait_and_record.sh: line 16: qcc: command not found
 
 == uname -a
 QNX linproc 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 
 == ls /proc
 1
+10022914
+10035221
+10035223
+10039320
 163852
 16387
 176141
@@ -19,20 +17,14 @@ QNX linproc 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 192527
 196624
 258068
+282641
+286738
 28676
-315410
-319505
-323603
-348182
+290835
+315414
 49157
-548889
-548895
 57351
 65544
-663554
-675861
-675863
-679960
 73737
 81930
 86022
@@ -46,34 +38,34 @@ vm
 
 == ls -l /proc/1
 total 0
-----------  1 root root 0 2026-12-14 15:36 as
-----------  1 root root 0 2026-12-14 15:36 cmdline
-----------  1 root root 0 2026-12-14 15:36 ctl
-----------  1 root root 0 2026-12-14 15:36 exefile
-----------  1 root root 0 2026-12-14 15:36 mappings
-----------  1 root root 0 2026-12-14 15:36 pmap
-----------  1 root root 0 2026-12-14 15:36 vmstat
+----------  1 root root 0 2026-12-15 12:36 as
+----------  1 root root 0 2026-12-15 12:36 cmdline
+----------  1 root root 0 2026-12-15 12:36 ctl
+----------  1 root root 0 2026-12-15 12:36 exefile
+----------  1 root root 0 2026-12-15 12:36 mappings
+----------  1 root root 0 2026-12-15 12:36 pmap
+----------  1 root root 0 2026-12-15 12:36 vmstat
 
 == cat /proc/vm/stats
 vm_aspace=24
-vm_object=24
-vm_shmem=36
+vm_object=23
+vm_shmem=35
 vm_tymem=5
-vm_physobj=102
-vmem_avail=0x35455 (852.332MB)
+vm_physobj=118
+vmem_avail=0x34e55 (846.332MB)
 pmem_xdom_page=0
 pmem_xdom_contig=0
-fd_pend_close=2
+fd_pend_close=1
 fd_free_objs=1
-kmem_vavail=0xffe545 (63.973GB)
+kmem_vavail=0xffe4d7 (63.972GB)
 page_count=0x3ff7f (1023.496MB)
 anon_count=0x0 (0.000kB)
-cache_object=0x988 (9.531MB)
-cache_shmem=0x200 (2.000MB)
-pages_allocated=0x90e2 (144.882MB)
+cache_object=0x974 (9.453MB)
+cache_shmem=0x1f2 (1.945MB)
+pages_allocated=0x9696 (150.585MB)
 pages_mapped=0x0 (0.000kB)
-pages_free=0x35455 (852.332MB)
-pages_kernel=0xff5 (15.957MB)
+pages_free=0x34e55 (846.332MB)
+pages_kernel=0x1041 (16.253MB)
 pages_reserved=0xa53 (10.324MB)
 
 == cat /proc/1/vmstat
@@ -88,15 +80,15 @@ as_stats.anon_rsv=0x0 (0.000kB)
 as_stats.rlimit_data=0x0 (0.000kB)
 
 == pidin info
-CPU:X86_64 Release:8.0.0  FreeMem:852MB/1023MB BootTime:Dec 14 15:36:04 UTC 2026
-Processes: 24, Threads: 115
+CPU:X86_64 Release:8.0.0  FreeMem:846MB/1023MB BootTime:Dec 15 12:30:23 UTC 2026
+Processes: 24, Threads: 124
 Processor1: 590510 Intel 686 F6M158S10 2592MHz FPU 
 Processor2: 590510 Intel 686 F6M158S10 2592MHz FPU 
 
 == pidin -p 1
      pid tid name                         prio STATE          Blocked                     
-       1   1 /proc/boot/procnto-smp-instr   0f RUNNING                                    
-       1   2 /proc/boot/procnto-smp-instr   0f READY                                      
+       1   1 /proc/boot/procnto-smp-instr   0f READY                                      
+       1   2 /proc/boot/procnto-smp-instr   0f RUNNING                                    
        1   3 /proc/boot/procnto-smp-instr 255i INTR                                       
        1   4 /proc/boot/procnto-smp-instr 255i INTR                                       
        1   5 /proc/boot/procnto-smp-instr 254i INTR                                       
@@ -105,10 +97,17 @@ Processor2: 590510 Intel 686 F6M158S10 2592MHz FPU
        1   8 /proc/boot/procnto-smp-instr  10r ???                                        
        1   9 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  10 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
-       1  11 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
-       1  12 /proc/boot/procnto-smp-instr  10r RUNNING                                    
+       1  11 /proc/boot/procnto-smp-instr  10r RUNNING                                    
+       1  12 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  13 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  14 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  15 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  16 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  17 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  18 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  19 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  20 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  21 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  22 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  23 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  24 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           

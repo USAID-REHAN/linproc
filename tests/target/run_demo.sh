@@ -3,6 +3,7 @@
 # Takes about three minutes. Usage: tests/target/run_demo.sh <target-ip>
 # Run run_target_tests.sh first: it copies the programs to the target.
 set -u
+export MSYS_NO_PATHCONV=1    # or Git Bash turns /data/... into C:/Program Files/Git/data/... for a Windows ssh
 IP=${1:?usage: run_demo.sh <target-ip>}
 DIR=/data/linproc
 KEY=${LP_SSH_KEY:+-i $LP_SSH_KEY -o IdentitiesOnly=yes}

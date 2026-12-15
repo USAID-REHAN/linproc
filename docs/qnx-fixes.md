@@ -48,3 +48,17 @@ And about the tools, on a Windows host:
 | 17 | The image gave up on its disk after 5 seconds, just before the disk appeared | A local snippet waits up to 90 seconds |
 | 18 | `mkqnximage --getip` does not find the target | The address comes from VMware's DHCP leases |
 | 19 | SLM is not in the image by default | The tests bring the one from the SDP |
+
+## Found by a second tester, on another PC
+
+They ran the tests in VirtualBox with 2 CPUs. Tests B9 and C1 failed, and C6 froze the target.
+
+| # | What they saw | Cause | Changed |
+|---|---|---|---|
+| 20 | The target froze in C6, with both CPUs busy | Not LinProc: the same loops freeze QNX in VirtualBox with 2 CPUs when LinProc is not running. On Windows with Hyper-V active, 1 CPU works and so does VMware | Test A3 checks the machine before LinProc starts, stops and says so. No command in the tests can wait for ever |
+| 21 | They suspected that looking at every thread is slow on a busy system | They were right, although it did not cause the freeze. After each of over a hundred round trips to the kernel LinProc went to the back of the queue. With four loops on two CPUs, 10 reads of `stat` took 12 seconds, against 3 for QNX's own file | LinProc collects one priority step above its client. The same reads now take 3 seconds. Test C10 |
+| 22 | `C:/Program: cannot execute` in B9 and C1 | Git Bash rewrites `/data/...` when it starts a Windows `ssh.exe` | The scripts switch that off |
+
+Removing the thread count from `stat` was tried and dropped: `procs_running` would be wrong, and the
+freeze stayed. While checking their report we also found that `qnx.ps1 boot` gave up after three
+minutes, or tried the address of the day before. It now waits for up to 15 minutes.

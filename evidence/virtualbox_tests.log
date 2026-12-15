@@ -1,0 +1,123 @@
+== target: QNX linprocvb 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+PASS A1 without LinProc, /proc/meminfo does not exist
+PASS A2 without LinProc, the Linux sample fails
+PASS A3 without LinProc, the target keeps running with a busy loop on each of its 1 CPUs
+linproc: idle threads of process 1 (found at priority 0): 1
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 0)
+PASS B1 meminfo starts with MemTotal
+PASS B2 stat starts with the cpu line
+PASS B3 version looks like Linux
+PASS B4 uptime moves forward (16.87 -> 19.16)
+PASS B5 QNX's own /proc still works: pidin
+PASS B6 QNX's own /proc still works: /proc/1/cmdline
+PASS B7 QNX's own /proc still works: /proc/boot
+PASS B8 files are read only
+PASS B8b a refused write leaves the file as it was
+PASS B9 the Linux sample now runs unchanged
+PASS B10 the Linux shell one liners run
+PASS B11 the memory fallback path also reports a total
+linproc: idle threads of process 1 (found at priority 0): 1
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: serving /proc/<pid>/stat and status
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 0)
+PASS meminfo      required keys present, one number each
+PASS meminfo      0 < MemTotal, MemFree and MemAvailable within it
+PASS meminfo      values carry the kB unit
+PASS cpuinfo      processor entries start at 0 and count up
+PASS stat         first line is 'cpu  ' with at least 8 counters
+PASS stat         one cpuN line per processor in cpuinfo
+PASS stat         btime, ctxt, processes and procs_running present
+PASS uptime       two decimals, uptime above zero
+PASS loadavg      three averages, running/total, last pid
+PASS version      starts with 'Linux version '
+PASS stat         byte by byte read gives one complete file
+PASS pid/stat     pid, (comm) and a valid state letter
+PASS pid/stat     at least 44 fields
+PASS pid/stat     parent pid matches getppid()
+PASS pid/status   Name, State and matching Pid
+PASS pid/status   Uid and Gid carry four ids
+PASS pid/status   Threads is at least 1
+PASS pid/cmdline  first NUL separated argument is argv[0]
+18 passed, 0 failed
+PASS C1 the shared checker passes on QNX
+PASS C2 /proc/1/stat names procnto
+PASS C2b process 1 has no parent, as on Linux
+PASS C3 a missing pid gives an error, not data
+PASS C4 native files under a pid still work
+PASS C5 pidin still lists processes with the overlay on
+PASS C5b cpuinfo lists the 1 CPUs that pidin reports
+PASS C6 cpuload runs unchanged: busiest of 1 CPUs is 2% on an idle system, 100% with a loop per CPU
+PASS C7 eight readers at once, no errors
+PASS C8 processes that exit while being read do not break LinProc
+PASS C9 a hostile process name still parses by the last ')' rule
+PASS C10 with two busy loops per CPU, 10 reads take 8 s (QNX's own /proc/vm/stats: 7 s)
+linproc: idle threads of process 1 (found at priority 0): 1
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: serving /proc/<pid>/stat and status
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 990)
+PASS D1 LinProc dropped root
+PASS D2 files still readable after the drop
+PASS D3 shell redirection still works
+PASS D4 process files still work
+PASS D5 memory of another user's process is still reported
+PASS D6 the load average still sees other processes
+PASS D6b the memory numbers still come from /proc/vm/stats
+PASS D6d an idle system has a load average near 0 (0.00)
+PASS D6c the load average rises while two loops run (0.00 -> 0.71)
+linproc: idle threads of process 1 (found at priority 0): 1
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: serving /proc/<pid>/stat and status
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 990)
+PASS D7 another user can read process files, and cannot with -M 400
+PASS D8 with -M 400 the system files stay open to everyone
+linproc: idle threads of process 1 (found at priority 0): 1
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 0)
+PASS F1 while LinProc is frozen without -p, its own files wait and QNX's /proc works
+PASS F2 LinProc answers again when it is resumed
+linproc: idle threads of process 1 (found at priority 0): 1
+linproc: serving /proc/meminfo
+linproc: serving /proc/cpuinfo
+linproc: serving /proc/stat
+linproc: serving /proc/uptime
+linproc: serving /proc/loadavg
+linproc: serving /proc/version
+linproc: memory numbers come from /proc/vm/stats
+linproc: ready (uid 0)
+PASS E1 after LinProc is killed, QNX keeps running
+PASS E2 after LinProc is killed, its files are gone
+PASS E3 after LinProc is killed, QNX's /proc is intact
+PASS E4 SLM starts LinProc
+PASS E5 SLM restarted LinProc after a crash (process 8953878 -> 9101338), files back in about 482 ms (includes ssh round trips)
+== 45 passed, 0 failed

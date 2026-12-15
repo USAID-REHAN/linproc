@@ -1,0 +1,5 @@
+== target: QNX linprocvb 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+PASS A1 without LinProc, /proc/meminfo does not exist
+PASS A2 without LinProc, the Linux sample fails
+FAIL A3 without LinProc, the target froze with a busy loop on each of its 2 CPUs
+== stopped: LinProc was not running, so this is the virtual machine. See Troubleshooting in README.md

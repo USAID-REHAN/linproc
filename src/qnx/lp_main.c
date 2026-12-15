@@ -13,6 +13,8 @@ struct lp_ocb;
 #define IOFUNC_ATTR_T struct lp_node
 #define IOFUNC_OCB_T  struct lp_ocb
 #include <errno.h>
+#include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,6 +56,24 @@ static int verbose;
  * handler is still valid when the library calls lp_ocb_calloc() a moment later. */
 static lp_proc_t pending_proc;
 
+/* Collecting takes over a hundred short round trips to procnto. Each one puts the caller at the
+ * back of the queue of its priority, so with busy programs at the same priority one open of
+ * stat took more than a second. One step above the client, LinProc queues once. Anything
+ * that runs at a higher priority than that is not disturbed. */
+static int collect_begin(void)
+{
+    int policy;
+    struct sched_param param;
+    if (pthread_getschedparam(pthread_self(), &policy, &param) != EOK) return -1;
+    int priority = param.sched_curpriority;
+    return pthread_setschedprio(pthread_self(), priority + 1) == EOK ? priority : -1;
+}
+
+static void collect_end(int priority)
+{
+    if (priority > 0) pthread_setschedprio(pthread_self(), priority);
+}
+
 static size_t render(lp_kind_t kind, char *buf, size_t n)
 {
     switch (kind) {
@@ -84,7 +104,9 @@ static IOFUNC_OCB_T *lp_ocb_calloc(resmgr_context_t *ctp, IOFUNC_ATTR_T *node)
     /* Format in one shared buffer and keep only what was written, so that a client
      * holding many files open costs a few kilobytes each and not the maximum. */
     static char text[LP_SNAPSHOT_MAX];
+    int priority = collect_begin();
     ocb->len = render(node->kind, text, sizeof text);
+    collect_end(priority);
     ocb->data = malloc(ocb->len + 1);
     if (!ocb->data) { free(ocb); return NULL; }
     memcpy(ocb->data, text, ocb->len + 1);
@@ -146,7 +168,10 @@ static int lp_dir_open(resmgr_context_t *ctp, io_open_t *msg, RESMGR_HANDLE_T *n
     lp_path_kind_t kind = lp_parse_pid_path(msg->connect.path, ctp->info.pid, &pid);
     if (kind == LP_PATH_NONE) return ENOENT;                   /* not ours: procnto answers */
     if (wants_write(msg)) return EACCES;
-    if (lp_collect_proc(pid, &pending_proc) != 0) return ENOENT;
+    int priority = collect_begin();
+    int rc = lp_collect_proc(pid, &pending_proc);
+    collect_end(priority);
+    if (rc != 0) return ENOENT;
     lp_node_t *target = kind == LP_PATH_PID_STAT ? &pid_stat_node : &pid_status_node;
     return iofunc_open_default(ctp, msg, (void *)target, extra);
 }
@@ -156,7 +181,9 @@ static int lp_tick(message_context_t *ctp, int code, unsigned flags, void *handl
     (void)ctp; (void)code; (void)flags; (void)handle;
     unsigned runnable = 0, threads = 0, processes = 0;
     int last = 0;
+    int priority = collect_begin();
     lp_collect_census(&runnable, &threads, &processes, &last);
+    collect_end(priority);
     lp_load_update(&load, runnable);
     return 0;
 }
