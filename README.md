@@ -11,8 +11,8 @@
 target, and the recorded outputs are in [evidence/](evidence/).
 
 Linux programs learn about the system by reading files: `/proc/meminfo` for memory, `/proc/stat`
-for CPU load. QNX has no such files, so this code breaks when it is moved to QNX. LinProc is one
-small QNX process that adds the files, in the exact Linux format, filled with live QNX data.
+for CPU load. QNX has no such files so this code breaks when it is moved to QNX. LinProc is one
+small QNX process that adds the files in the exact Linux format filled with live QNX data.
 The programs do not change.
 
 ```
@@ -76,7 +76,7 @@ tests/target/run_demo.sh $IP
 | Test A3 fails and the target stops answering | The virtual machine freezes when its CPUs are busy. LinProc is not running at that point. Seen in VirtualBox with 2 CPUs on Windows with Hyper-V active. Build the image with `--cpu=1`, or use VMware |
 | `boot` waits for minutes | With Hyper-V active, VMware needs 5 to 8 minutes to load the image. `boot` waits up to 15 |
 | `C:/Program: cannot execute` | Git Bash rewrote a path on the target for a Windows `ssh.exe`. The scripts switch that off. In your own commands, set `MSYS_NO_PATHCONV=1` |
-| `Corrupted MAC on input` | The `ssh.exe` that comes with Windows does this with the QNX server. Use the one from Git for Windows, as the scripts do, or add `-o MACs=hmac-sha2-512` |
+| `Corrupted MAC on input` | The `ssh.exe` that comes with Windows does this with the QNX server. Use the one from Git for Windows as the scripts do or add `-o MACs=hmac-sha2-512` |
 
 For VirtualBox, its host only network has no DHCP, so give the image an address:
 `mkqnximage --type=vbox --arch=x86_64 --cpu=1 --ip=192.168.56.101 --sshd-pregen=no --ssh-ident=<your key>.pub --run=-h`
