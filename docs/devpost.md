@@ -57,7 +57,7 @@ The first version was written from the documentation. Reading it again found wro
 
 Then the first run on QNX passed 38 of 40 tests, and the numbers still were not right. An idle system showed a load average that crept up to 1. LinProc was counting the kernel threads that were busy answering LinProc. No test had looked for that, so now one does.
 
-A second tester ran it on another PC, and QNX froze under load. We found that the virtual machine was at fault: it froze without LinProc too. But their suspicion led to a real weakness. On an overloaded system, LinProc queued again for the CPU after every small question to the kernel, and 10 reads of `/proc/stat` took 12 seconds. Now it collects one priority step above the program that asked, and the same reads take 3 seconds, as long as a file of QNX itself.
+A second tester ran it on another PC, and QNX froze under load. We found that the virtual machine was at fault: it froze without LinProc too. But their suspicion led to a real weakness. On an overloaded system, LinProc queued again for the CPU after every small question to the kernel, and 10 reads of `/proc/stat` took 12 seconds. Now it collects one priority step above the program that asked, and the same reads take 3 seconds.
 
 ## What we learned
 
