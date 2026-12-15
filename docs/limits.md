@@ -15,6 +15,13 @@ priority can wait for it for a moment. Threads above that are not affected.
 If LinProc is stopped in a debugger, tools such as `pidin` wait until it is resumed or killed. This
 is why `-p` is off by default. Without `-p` only LinProc's own files wait (test F1).
 
+**One copy at a time.** Two copies with `-p` on `/proc` would each read `/proc` through the other and
+could wait for each other for ever, which stops everything that uses `/proc`. LinProc therefore
+refuses to start when another copy already serves its files (test C7).
+
+**Open a file again to get new values.** Each `open()` takes one snapshot. A program that keeps the
+file open, goes back to the start and reads again gets the same text. Linux would give it new values.
+
 **With `-p`, process information becomes visible.** `mkqnximage` hides `/proc/<pid>` from other
 users by default (`--secure-procfs`). Linux shows it to everyone, and so does LinProc, because the
 programs expect it. `-M 400` limits the two process files to root. Command lines are never served.

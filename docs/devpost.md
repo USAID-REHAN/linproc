@@ -14,7 +14,11 @@ Every number below comes from `evidence/` or from a test that prints it.
 
 Teams that move Linux software to QNX keep hitting the same wall. The code reads `/proc/meminfo` or `/proc/stat`, and QNX has no such files. A porting tool can find these places, but somebody still has to rewrite each one. We wanted the problem to go away instead.
 
-Cars, robots and medical devices often start with a Linux prototype and ship with QNX. Their monitoring and logging code was written against `/proc`. With LinProc that code can run on QNX on the first day, and the team can spend its time on the parts that matter.
+## Who needs this, and why QNX
+
+Think of a team with a robot or a car computer that works on Linux. For the product they move to QNX, where a driver or a service can fail without taking the system with it, and where urgent threads run first. They port the control code. Then the small tools around it stop at the first `open("/proc/meminfo")`: the memory watcher, the load logger, the health script. Those are the tools the team needs most in that first week, while it is still learning how its software behaves on the new system. LinProc gives them back on the first day.
+
+QNX is also what makes this safe to try on a system that is already running. LinProc is an ordinary process. It is read only and it can give up root. It works at most one priority step above the program that asked, so more urgent threads still run first. If it is killed, its files disappear and QNX goes on.
 
 ## What it does
 
@@ -58,6 +62,8 @@ The first version was written from the documentation. Reading it again found wro
 Then the first run on QNX passed 38 of 40 tests, and the numbers still were not right. An idle system showed a load average that crept up to 1. LinProc was counting the kernel threads that were busy answering LinProc. No test had looked for that, so now one does.
 
 A second tester ran it on another PC, and QNX froze under load. We found that the virtual machine was at fault: it froze without LinProc too. But their suspicion led to a real weakness. On an overloaded system, LinProc queued again for the CPU after every small question to the kernel, and 10 reads of `/proc/stat` took 12 seconds. Now it collects one priority step above the program that asked, and the same reads take 3 seconds.
+
+The last review found the worst one. Two copies of LinProc, both covering `/proc`, read `/proc` through each other. Under load each waited for the other, and QNX stopped answering. Now a second copy refuses to start, and a test checks it.
 
 ## What we learned
 

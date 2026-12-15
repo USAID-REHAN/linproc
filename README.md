@@ -2,6 +2,11 @@
 
 **Linux style `/proc` files for QNX 8.0, so Linux programs that read them run unchanged.**
 
+[![host tests](https://github.com/USAID-REHAN/linproc/actions/workflows/host-tests.yml/badge.svg)](https://github.com/USAID-REHAN/linproc/actions/workflows/host-tests.yml)
+
+[Build and run](#build-and-run) | [How it works](#how-it-works) | [Proof](#proof) | [Limits](#limits) |
+[Tutorial: put your own file inside `/proc`](codelab/overlay-a-path-on-qnx/overlay-a-path-on-qnx.md)
+
 **Status:** built with `qcc` and running on QNX 8.0 (x86_64). All 45 acceptance tests pass on the
 target, and the recorded outputs are in [evidence/](evidence/).
 
@@ -17,6 +22,13 @@ memwatch: cannot read /proc/meminfo
 # ./memwatch
 memory: 1023 MB total, 845 MB available, 17.4% used
 ```
+
+## Who it is for
+
+Teams that move a working Linux system to QNX, for a robot, a vehicle or a medical device. The control
+code gets ported first. The small tools around it, such as a memory watcher, a load logger or a health
+script, stop at the first `open("/proc/meminfo")`. Those are the tools a team needs while it is still
+learning how its software behaves on QNX. LinProc gives them back on the first day.
 
 ## Facts
 
@@ -72,6 +84,8 @@ For VirtualBox, its host only network has no DHCP, so give the image an address:
 Then run the scripts in `tests/target/` with that address, as for QEMU.
 
 ### By hand, on the target
+
+Start one of these. Only one copy can serve `/proc`, and `slay -f linproc` stops it.
 
 ```sh
 ./linproc -v &            # the six system files

@@ -19,7 +19,7 @@ static void result(int ok, const char *file, const char *what)
 
 static char *slurp(const char *rel, size_t *len)
 {
-    static char buf[65536];
+    static char buf[1 << 20];      /* cpuinfo is long on a machine with many CPUs */
     char path[512];
     snprintf(path, sizeof path, "%s/%s", root, rel);
     FILE *f = fopen(path, "rb");
@@ -116,7 +116,8 @@ static void check_small(void)
  * the server has to keep one snapshot per open() instead of re-reading live data. */
 static void check_chunked(void)
 {
-    char path[512], whole[8192];
+    static char whole[1 << 20];
+    char path[512];
     size_t n = 0;
     int c;
     snprintf(path, sizeof path, "%s/stat", root);

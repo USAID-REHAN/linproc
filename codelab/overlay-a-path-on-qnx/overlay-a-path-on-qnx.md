@@ -6,9 +6,9 @@ tags: intermediate
 platforms: VMware
 published: 2026-12-15
 featured: false
-status: draft
+status: published
 authors: Muhammad Usaidullah Rehan
-feedback_link: https://github.com/qnx/codelabs/issues
+feedback_link: https://github.com/USAID-REHAN/linproc/issues
 
 # Put your own file inside /proc: path overlays on QNX 8.0
 

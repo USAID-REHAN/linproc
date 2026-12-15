@@ -14,7 +14,7 @@ linproc: serving /proc/<pid>/stat and status
 linproc: memory numbers come from /proc/vm/stats
 linproc: ready (uid 0)
 # ./memwatch
-memory: 1023 MB total, 841 MB available, 17.7% used
+memory: 1023 MB total, 841 MB available, 17.8% used
 # ./cpuload
 cpu0   2.0% busy
 cpu1   0.0% busy
@@ -22,6 +22,6 @@ cpu1   0.0% busy
 cpus:      2
 cpu model:  Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz
 mem total: 1048060 kB
-uptime:    125.70 s
+uptime:    522.33 s
 load:      0.00 0.00 0.00
 kernel:    Linux version 5.15.0-linproc

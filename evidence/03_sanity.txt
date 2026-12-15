@@ -1,37 +1,37 @@
 == pidin info
-CPU:X86_64 Release:8.0.0  FreeMem:841MB/1023MB BootTime:Dec 15 14:35:01 UTC 2026
-Processes: 25, Threads: 125
+CPU:X86_64 Release:8.0.0  FreeMem:840MB/1023MB BootTime:Dec 15 15:12:22 UTC 2026
+Processes: 25, Threads: 128
 Processor1: 590510 Intel 686 F6M158S10 2592MHz FPU 
 Processor2: 590510 Intel 686 F6M158S10 2592MHz FPU 
 
 == cat /proc/vm/stats
 vm_aspace=25
-vm_object=24
+vm_object=26
 vm_shmem=35
 vm_tymem=5
 vm_physobj=122
-vmem_avail=0x349cd (841.800MB)
+vmem_avail=0x348c1 (840.753MB)
 pmem_xdom_page=0
 pmem_xdom_contig=0
-fd_pend_close=1
+fd_pend_close=3
 fd_free_objs=1
-kmem_vavail=0xffe4cf (63.972GB)
+kmem_vavail=0xffe4af (63.972GB)
 page_count=0x3ff7f (1023.496MB)
 anon_count=0x0 (0.000kB)
-cache_object=0x97c (9.484MB)
+cache_object=0x9d7 (9.839MB)
 cache_shmem=0x1f2 (1.945MB)
-pages_allocated=0x9b16 (155.085MB)
+pages_allocated=0x9c07 (156.027MB)
 pages_mapped=0x0 (0.000kB)
-pages_free=0x349cd (841.800MB)
-pages_kernel=0x1049 (16.285MB)
+pages_free=0x348c1 (840.753MB)
+pages_kernel=0x1064 (16.390MB)
 pages_reserved=0xa53 (10.324MB)
 
 == cat /proc/meminfo
 MemTotal:        1048060 kB
-MemFree:          861984 kB
-MemAvailable:     861984 kB
+MemFree:          860936 kB
+MemAvailable:     860936 kB
 Buffers:               0 kB
-Cached:            11704 kB
+Cached:            12068 kB
 SwapCached:            0 kB
 Active:                0 kB
 Inactive:              0 kB
@@ -45,16 +45,16 @@ SReclaimable:          0 kB
 SUnreclaim:            0 kB
 
 == cat /proc/uptime; sleep 5; cat /proc/uptime
-126.43 173.29
-131.46 183.16
+523.06 751.20
+528.09 761.08
 
 == cat /proc/stat
-cpu  7984 0 0 18345 0 0 0 0 0 0
-cpu0 4123 0 0 9041 0 0 0 0 0 0
-cpu1 3861 0 0 9304 0 0 0 0 0 0
+cpu  29517 0 0 76136 0 0 0 0 0 0
+cpu0 15027 0 0 37800 0 0 0 0 0 0
+cpu1 14490 0 0 38336 0 0 0 0 0 0
 intr 0
 ctxt 0
-btime 1797345301
+btime 1797347541
 processes 25
 procs_running 1
 procs_blocked 0
@@ -105,7 +105,7 @@ FDSize:	0
 Groups:	 
 VmSize:	      12 kB
 VmRSS:	      12 kB
-Threads:	24
+Threads:	26
 voluntary_ctxt_switches:	0
 nonvoluntary_ctxt_switches:	0
 
@@ -124,7 +124,7 @@ nonvoluntary_ctxt_switches:	0
        1  11 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  12 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  13 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
-       1  14 /proc/boot/procnto-smp-instr  10r RUNNING                                    
+       1  14 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  15 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  16 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  17 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
@@ -134,7 +134,9 @@ nonvoluntary_ctxt_switches:	0
        1  21 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  22 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
        1  23 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
-       1  24 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  24 /proc/boot/procnto-smp-instr  10r RUNNING                                    
+       1  25 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
+       1  26 /proc/boot/procnto-smp-instr  10r RECEIVE        1                           
 
 == cat /proc/1/vmstat
 as_stats.vm_region=1

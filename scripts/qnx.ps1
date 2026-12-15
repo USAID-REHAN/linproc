@@ -138,7 +138,7 @@ function Invoke-Boot {
     }
     if (-not ((& $vmrun list) -match [regex]::Escape($vmx))) { Invoke-Checked 'Starting the virtual machine' { & $vmrun start $vmx nogui } }
     # Usually seconds. With Hyper-V active VMware loads the image very slowly: 5 to 8 minutes were seen.
-    'Waiting for QNX to start. If Hyper-V is active on this PC this can take up to ten minutes.'
+    'Waiting for QNX to start. If Hyper-V is active on this PC this can take up to ten minutes. Until then, "Failed to find address" is normal.'
     $given = $Ip
     $giveUp = (Get-Date).AddMinutes(15)
     while ($true) {

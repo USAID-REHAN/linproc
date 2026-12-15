@@ -92,8 +92,10 @@ IDLE=$(busiest "$(r "$DIR/cpuload")")
 BUSY=$(busiest "$(r "i=0; p=; while [ \$i -lt $NCPU ]; do (while :; do :; done) & p=\"\$p \$!\"; i=\$((i+1)); done; $DIR/cpuload; kill \$p")")
 t "C6 cpuload runs unchanged: busiest of $NCPU CPUs is $IDLE% on an idle system, $BUSY% with a loop per CPU" \
     awk "BEGIN { exit !($NCPU > 0 && $IDLE >= 0 && $IDLE < 50 && $BUSY > 80) }"
+# A second copy must refuse to start. Two overlays on /proc can wait for each other for ever.
+SECOND=$(r "cd $DIR && (./linproc -p 2>&1 & p=\$!; sleep 2; kill \$p 2>/dev/null && echo STILL RUNNING)")
 OUT=$(r 'for i in 1 2 3 4 5 6 7 8; do (n=0; while [ $n -lt 50 ]; do cat /proc/stat /proc/meminfo /proc/self/stat >/dev/null || echo ERR; n=$((n+1)); done) & done; wait; echo DONE')
-t "C7 eight readers at once, no errors" bash -c "echo '$OUT' | grep -q DONE && ! echo '$OUT' | grep -q ERR"
+t "C7 a second copy refuses to start, and eight readers at once get no errors" bash -c "echo '$SECOND' | grep -q 'another copy is running' && ! echo '$SECOND' | grep -q 'STILL RUNNING' && echo '$OUT' | grep -q DONE && ! echo '$OUT' | grep -q ERR"
 OUT=$(r 'n=0; while [ $n -lt 200 ]; do (sleep 0 &) ; for d in /proc/[0-9]*; do cat $d/stat >/dev/null 2>&1; done; n=$((n+20)); done; pidin info >/dev/null && echo ALIVE')
 t "C8 processes that exit while being read do not break LinProc" bash -c "echo '$OUT' | grep -q ALIVE && $SSH 'cat /proc/meminfo' | grep -q MemTotal"
 EVIL=$(r "cp $DIR/cpuload '$DIR/ev il)'; '$DIR/ev il)' >/dev/null 2>&1 & p=\$!; sleep 0.3; cat /proc/\$p/stat; wait" | grep 'ev il')

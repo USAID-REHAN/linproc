@@ -15,8 +15,8 @@ exefile
 mappings
 pmap
 vmstat
-CPU:X86_64 Release:8.0.0  FreeMem:851MB/1023MB BootTime:Dec 15 14:35:01 UTC 2026
-Processes: 26, Threads: 117
+CPU:X86_64 Release:8.0.0  FreeMem:841MB/1023MB BootTime:Dec 15 15:12:22 UTC 2026
+Processes: 26, Threads: 128
 Processor1: 590510 Intel 686 F6M158S10 2592MHz FPU 
 
 ===== gate_spike -d

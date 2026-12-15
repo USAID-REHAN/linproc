@@ -12,6 +12,7 @@ struct lp_node;
 struct lp_ocb;
 #define IOFUNC_ATTR_T struct lp_node
 #define IOFUNC_OCB_T  struct lp_ocb
+#include <dirent.h>
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
@@ -225,6 +226,51 @@ static void usage(void)
                     "  -v  say what is served\n");
 }
 
+/* Two copies with -p would lock up /proc: each scans it through the overlay of the other, and each
+ * has one thread, so both can wait for ever. A copy that was just stopped may need a moment to
+ * disappear, so look for a second before giving up. */
+static int already_served(const char *mount)
+{
+    char path[256];
+    struct stat st;
+    snprintf(path, sizeof path, "%s/%s", mount, sys_nodes[0].name);
+    for (int i = 0; i < 20; i++) {
+        if (stat(path, &st) == -1) return 0;
+        usleep(50000);
+    }
+    return 1;
+}
+
+/* Two copies started in the same instant both pass the test above. Once the first name is
+ * attached, ask the process manager who else serves it: /proc/mount/<path> lists one
+ * "node,pid,channel,handle,type" for each server. Returns the pid of another one, or 0. */
+static int other_server(const char *path)
+{
+    char list[300];
+    snprintf(list, sizeof list, "/proc/mount%s", path);
+    DIR *d = opendir(list);
+    if (!d) return 0;
+    int other = 0, pid;
+    for (struct dirent *e; (e = readdir(d)); )
+        if (sscanf(e->d_name, "%*u,%d,", &pid) == 1 && pid != getpid()) other = pid;
+    closedir(d);
+    return other;
+}
+
+/* The higher pid leaves at once. The lower one stays only if it is then alone. */
+static int must_leave(const char *path)
+{
+    int other = other_server(path);
+    if (other > getpid()) { usleep(300000); other = other_server(path); }
+    return other != 0;
+}
+
+static int refuse(const char *mount)
+{
+    fprintf(stderr, "linproc: %s/%s already exists, so another copy is running. Stop it first: slay -f linproc\n", mount, sys_nodes[0].name);
+    return EXIT_FAILURE;
+}
+
 int main(int argc, char **argv)
 {
     const char *mount = "/proc", *ids = NULL;
@@ -246,6 +292,8 @@ int main(int argc, char **argv)
         default: usage(); return EXIT_FAILURE;
         }
     }
+
+    if (already_served(mount)) return refuse(mount);
 
     char note[512];
     lp_collect_init(note, sizeof note);
@@ -276,6 +324,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "linproc: cannot attach %s: %s\n", path, strerror(errno));
             return EXIT_FAILURE;
         }
+        if (i == 0 && must_leave(path)) return refuse(mount);
         if (verbose) printf("linproc: serving %s\n", path);
     }
     if (per_process) {
