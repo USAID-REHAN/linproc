@@ -163,7 +163,7 @@ consistent file, as on Linux.
 | Gate: may a process add files inside `/proc`? | yes, all three gates pass | [evidence/01_gate.txt](evidence/01_gate.txt) |
 | Acceptance tests on QNX | 45 passed, 0 failed | [evidence/target_tests.log](evidence/target_tests.log) |
 | The same tests in VirtualBox with 1 CPU | 45 passed, 0 failed | [evidence/virtualbox_tests.log](evidence/virtualbox_tests.log) |
-| 10 reads of `stat` with two busy loops per CPU | 2 to 3 s, 12 s before the fix | test C10 |
+| 10 reads of `stat` with two busy loops per CPU | 2 to 3 s on 2 CPUs, 12 s before the fix. 8 s on 1 CPU | test C10 |
 | Load average after 60 s of two busy loops | 1.40 (theory: 1.26), and 0.00 on an idle system | [evidence/04_loadavg.txt](evidence/04_loadavg.txt) |
 | The numbers beside those of QNX's own tools | agree | [evidence/03_sanity.txt](evidence/03_sanity.txt) |
 
