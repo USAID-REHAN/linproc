@@ -67,7 +67,8 @@ tests/target/run_demo.sh $IP
 | `Corrupted MAC on input` | The `ssh.exe` that comes with Windows does this with the QNX server. Use the one from Git for Windows, as the scripts do, or add `-o MACs=hmac-sha2-512` |
 
 For VirtualBox, its host only network has no DHCP, so give the image an address:
-`mkqnximage --type=vbox --arch=x86_64 --cpu=1 --ip=192.168.56.101 --ssh-ident=<your key>.pub --run=-h`.
+`mkqnximage --type=vbox --arch=x86_64 --cpu=1 --ip=192.168.56.101 --sshd-pregen=no --ssh-ident=<your key>.pub --run=-h`
+(in an empty folder).
 Then run the scripts in `tests/target/` with that address, as for QEMU.
 
 ### By hand, on the target
