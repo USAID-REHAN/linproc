@@ -1,5 +1,8 @@
 # Video script, under 2:50
 
+The demo video follows this order. Its commands were typed by a script on a real QNX 8.0 target, and
+its terminal shows what came back.
+
 Record a real terminal on the real target, with a large font. No music and no logos.
 Run `scripts\qnx.ps1 test` once, which copies everything to the target. Then start a root shell with
 `scripts\qnx.ps1 shell` and type `cd /data/linproc`.
